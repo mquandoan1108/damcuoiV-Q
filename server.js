@@ -12,6 +12,26 @@ const HOST = '0.0.0.0';
 
 app.use(express.json({ limit: '1mb' }));
 
+const ALLOWED_ORIGINS = new Set([
+  'https://mquandoan1108.github.io',
+  'http://localhost:3000',
+  'http://127.0.0.1:3000',
+]);
+
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  }
+  if (req.method === 'OPTIONS') {
+    return res.sendStatus(204);
+  }
+  next();
+});
+
 function getAIClient() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
@@ -115,15 +135,30 @@ app.post('/api/chat', async (req, res) => {
 
   const model = mode === 'fast' ? 'gemini-3.1-flash-lite' : 'gemini-4-hydrogen';
 
-  const formattedHistory = Array.isArray(history)
+  const rawFormatted = Array.isArray(history)
     ? history
         .slice(-20)
         .filter((m) => m && typeof m.text === 'string' && m.text.trim())
         .map((m) => ({
           role: m.role === 'model' ? 'model' : 'user',
-          parts: [{ text: m.text.slice(0, 4000) }],
+          text: m.text.slice(0, 4000),
         }))
     : [];
+
+  // Ensure history starts with 'user', alternates 'user'/'model', and ends with 'model' before sendMessage
+  const formattedHistory = [];
+  for (const item of rawFormatted) {
+    if (formattedHistory.length === 0 && item.role !== 'user') continue;
+    const prev = formattedHistory[formattedHistory.length - 1];
+    if (prev && prev.role === item.role) {
+      prev.parts[0].text += '\n' + item.text;
+    } else {
+      formattedHistory.push({ role: item.role, parts: [{ text: item.text }] });
+    }
+  }
+  while (formattedHistory.length > 0 && formattedHistory[formattedHistory.length - 1].role === 'user') {
+    formattedHistory.pop();
+  }
 
   try {
     const chat = ai.chats.create({

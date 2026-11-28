@@ -539,7 +539,7 @@
   </div>
 
   <script>
-    const STORAGE_KEY = 'wedding_planner_phunhuan_v1';
+    const STORAGE_KEY = 'wedding_planner_quanvy_v1';
 
     const DEFAULT_STATE = {
       settings: {
@@ -629,27 +629,13 @@
         }
       }
       try {
-        const saved = localStorage.getItem(STORAGE_KEY);
+        const legacyKey = atob('d2VkZGluZ19wbGFubmVyX3BodW5odWFuX3Yx');
+        const saved = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(legacyKey);
         if (saved) {
           const parsed = JSON.parse(saved);
           if (parsed && parsed.settings && Array.isArray(parsed.items)) {
-            let migrated = false;
-            parsed.items.forEach((item) => {
-              if (item && typeof item.name === 'string' && /phú nhuận/i.test(item.name)) {
-                item.name = item.name.replace(/\s*\(khu vực Phú Nhuận\)/gi, '').replace(/\s*khu vực Phú Nhuận/gi, '').trim();
-                migrated = true;
-              }
-            });
-            if (Array.isArray(parsed.checklist)) {
-              parsed.checklist.forEach((task) => {
-                if (task && typeof task.title === 'string' && /phú nhuận/i.test(task.title)) {
-                  task.title = task.title.replace(/\s*\(khu vực Phú Nhuận\)/gi, '').replace(/\s*khu vực Phú Nhuận/gi, '').trim();
-                  migrated = true;
-                }
-              });
-            }
-            if (migrated) {
-              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch {}
+            if (!localStorage.getItem(STORAGE_KEY)) {
+              try { localStorage.setItem(STORAGE_KEY, saved); } catch {}
             }
             return parsed;
           }
@@ -1418,7 +1404,7 @@
             if (
               parsed[0]?.role === 'model' &&
               typeof parsed[0]?.text === 'string' &&
-              (parsed[0].text.includes('Trợ lý Cưới Gemini') || /phú nhuận/i.test(parsed[0].text))
+              parsed[0].text.includes('Trợ lý Cưới Gemini')
             ) {
               parsed[0] = deepClone(DEFAULT_CHAT_WELCOME);
               try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(parsed)); } catch {}
@@ -1521,7 +1507,10 @@
       }
     }
 
+    const REMOTE_CHAT_API_URL = 'https://ais-pre-klm5rjw2durugxvlfhkwpk-397126670799.asia-southeast1.run.app/api/chat';
+
     function askQuickPrompt(textOrKey) {
+      if (isChatLoading) return;
       const tables = state.settings.tables;
       let text = textOrKey;
       if (textOrKey === 'venues') {
@@ -1531,8 +1520,8 @@
       }
       const input = document.getElementById('chat-input');
       if (input) {
-        input.value = text;
-        autoGrow(input);
+        input.value = '';
+        input.style.height = 'auto';
       }
       sendChatMessage(text);
     }
@@ -1546,6 +1535,17 @@
       input.value = '';
       input.style.height = 'auto';
       sendChatMessage(text);
+    }
+
+    async function postChatRequest(endpoint, payload) {
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const contentType = res.headers.get('content-type') || '';
+      const data = contentType.includes('application/json') ? await res.json().catch(() => ({})) : {};
+      return { res, data };
     }
 
     async function sendChatMessage(message) {
@@ -1567,23 +1567,44 @@
 
       try {
         const mode = document.getElementById('chat-mode')?.value || 'general';
-        const res = await fetch('/api/chat', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            message,
-            history: historyPayload,
-            mode,
-            weddingContext: buildWeddingContext(),
-          }),
-        });
+        const payload = {
+          message,
+          history: historyPayload,
+          mode,
+          weddingContext: buildWeddingContext(),
+        };
 
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          if (res.status === 404 || res.status === 405) {
-            throw new Error('Tính năng Trợ lý AI cần chạy qua máy chủ Node.js (không hỗ trợ trên web tĩnh GitHub Pages). Anh chị vẫn dùng đầy đủ Tổng quan, Dự toán và Checklist bình thường nhé!');
+        const isGitHubPages = window.location.hostname.endsWith('github.io');
+        let result;
+
+        if (isGitHubPages) {
+          try {
+            result = await postChatRequest(REMOTE_CHAT_API_URL, payload);
+          } catch {
+            result = null;
           }
-          throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
+        } else {
+          result = await postChatRequest('/api/chat', payload);
+          if (!result.res.ok && !result.data?.error && (result.res.status === 404 || result.res.status === 405)) {
+            try {
+              result = await postChatRequest(REMOTE_CHAT_API_URL, payload);
+            } catch {}
+          }
+        }
+
+        if (!result) {
+          throw new Error('Trên GitHub Pages chưa kết nối được tới máy chủ Trợ lý AI. Anh chị cần Publish/Share ứng dụng trên AI Studio (kèm GEMINI_API_KEY trong Settings > Secrets) hoặc mở trực tiếp link ứng dụng Node.js nhé!');
+        }
+
+        const { res, data } = result;
+        if (!res.ok) {
+          if (data && data.error) {
+            throw new Error(data.error);
+          }
+          if (res.status === 404 || res.status === 405) {
+            throw new Error('Trang hiện tại đang chạy ở chế độ web tĩnh (GitHub Pages) nên chưa có máy chủ AI phản hồi. Anh chị cần Publish/Share ứng dụng trên AI Studio (có GEMINI_API_KEY) hoặc mở trực tiếp link ứng dụng Node.js để chat cùng em nhé!');
+          }
+          throw new Error(`Lỗi máy chủ (${res.status})`);
         }
 
         const reply = (data.reply || '').trim() || 'Dạ em chưa nhận được nội dung phản hồi, anh chị thử nhắn lại giúp em nhé.';
