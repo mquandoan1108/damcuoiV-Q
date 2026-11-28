@@ -202,10 +202,21 @@
             </button>
           </div>
           <div id="cloud-signed-in-actions" class="hidden space-y-2">
-            <div id="cloud-user-label" class="text-[11px] font-medium text-stone-700 truncate"></div>
+            <div id="cloud-user-label" class="text-[11px] font-medium text-stone-700 break-all"></div>
             <button id="cloud-copy-invite-btn" onclick="copyInviteLink()" class="hidden w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 transition active:scale-[0.985]">
               🔗 Sao chép link mời cùng sửa
             </button>
+            <button id="cloud-copy-github-invite-btn" onclick="copyInviteLink('github')" class="hidden w-full py-1.5 px-3 rounded-xl text-[11px] font-medium bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition active:scale-[0.985]">
+              🔗 Link mời bản GitHub Pages
+            </button>
+            <div id="cloud-email-invite-box" class="hidden pt-1.5 border-t border-stone-200/80 space-y-1.5">
+              <div class="text-[11px] font-semibold text-stone-700">Thêm Gmail cùng sửa</div>
+              <div class="flex items-center gap-1.5">
+                <input id="cloud-invite-email-input" type="email" onkeydown="if(event.key==='Enter'){event.preventDefault();addEmailInvite();}" placeholder="vd: chivy@gmail.com" class="min-w-0 flex-1 px-2.5 py-1.5 rounded-lg border border-stone-300 bg-stone-50/70 text-[11px] text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600" />
+                <button onclick="addEmailInvite()" class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold bg-amber-900 hover:bg-amber-800 text-amber-50 shrink-0 transition">Thêm</button>
+              </div>
+              <div id="cloud-email-invites-list" class="space-y-1 max-h-28 overflow-y-auto custom-scrollbar"></div>
+            </div>
             <div class="flex items-center justify-between gap-2 text-[11px] text-stone-500 pt-0.5">
               <span id="cloud-members-label"></span>
               <div class="flex items-center gap-2.5 shrink-0">
@@ -214,7 +225,10 @@
               </div>
             </div>
           </div>
-          <div id="cloud-error-box" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 leading-snug"></div>
+          <div id="cloud-error-box" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 leading-snug space-y-1.5">
+            <div id="cloud-error-text"></div>
+            <button onclick="cloudRetryConnect()" class="text-[11px] font-semibold underline text-amber-900 hover:text-amber-700">Thử kết nối lại</button>
+          </div>
         </div>
       </div>
 
@@ -1676,12 +1690,26 @@
       window.WeddingCloudSync?.signOut();
     }
 
-    function copyInviteLink() {
-      window.WeddingCloudSync?.copyInviteLink();
+    function copyInviteLink(target = 'default') {
+      window.WeddingCloudSync?.copyInviteLink(target);
     }
 
     function rotateInviteLink() {
       window.WeddingCloudSync?.rotateInviteLink();
+    }
+
+    function cloudRetryConnect() {
+      window.WeddingCloudSync?.retryConnect();
+    }
+
+    function addEmailInvite() {
+      const input = document.getElementById('cloud-invite-email-input');
+      if (!input) return;
+      window.WeddingCloudSync?.addEmailInvite(input.value);
+    }
+
+    function removeEmailInvite(inviteId) {
+      window.WeddingCloudSync?.removeEmailInvite(inviteId);
     }
 
     let pendingBudgetRerender = false;
@@ -1761,12 +1789,13 @@
       onAuthStateChanged,
     } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
     import {
-      getFirestore,
+      initializeFirestore,
       doc,
       getDoc,
       getDocFromServer,
       setDoc,
       updateDoc,
+      deleteDoc,
       onSnapshot,
       collection,
       query,
@@ -1778,6 +1807,7 @@
     const PLAN_ID = 'damcuoi-quan-vy';
     const BOOTSTRAP_OWNER_EMAIL = 'minhquantyt1108@gmail.com';
     const PENDING_INVITE_KEY = 'wedding_pending_invite_v1';
+    const PENDING_INVITE_LOCAL_KEY = 'wedding_pending_invite_local_v1';
     const SAVED_INVITE_URL_KEY = 'wedding_saved_invite_url_v1';
 
     const OperationType = {
@@ -1798,6 +1828,7 @@
     let isConnected = false;
     let activeInviteUrl = '';
     let activeTokenId = '';
+    let invitedEmailsCache = [];
     let pushTimer = null;
     let unsubs = [];
 
@@ -1829,6 +1860,21 @@
       throw new Error(JSON.stringify(errInfo));
     }
 
+    const GITHUB_PAGES_BASE_URL = 'https://mquandoan1108.github.io/damcuoiV-Q/';
+
+    function getShareableInviteBaseUrl() {
+      const host = window.location.hostname || '';
+      if (host.startsWith('ais-dev-')) {
+        return `https://${host.replace(/^ais-dev-/, 'ais-pre-')}/`;
+      }
+      return `${window.location.origin}${window.location.pathname}`;
+    }
+
+    function sanitizeCachedInviteUrl(url) {
+      if (!url) return '';
+      return String(url).replace(/^https:\/\/ais-dev-/i, 'https://ais-pre-');
+    }
+
     function readInviteFromUrl() {
       try {
         const params = new URLSearchParams(window.location.search);
@@ -1836,11 +1882,16 @@
         const owner = (params.get('o') || '').trim();
         if (token && /^[a-zA-Z0-9_\-]+$/.test(token) && token.length >= 8) {
           const inviteData = { token, ownerUid: owner };
-          sessionStorage.setItem(PENDING_INVITE_KEY, JSON.stringify(inviteData));
-          localStorage.setItem(SAVED_INVITE_URL_KEY, window.location.origin + window.location.pathname + `?invite=${encodeURIComponent(token)}${owner ? `&o=${encodeURIComponent(owner)}` : ''}`);
+          const serialized = JSON.stringify(inviteData);
+          sessionStorage.setItem(PENDING_INVITE_KEY, serialized);
+          localStorage.setItem(PENDING_INVITE_LOCAL_KEY, serialized);
+          localStorage.setItem(
+            SAVED_INVITE_URL_KEY,
+            `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(token)}${owner ? `&o=${encodeURIComponent(owner)}` : ''}`
+          );
           return inviteData;
         }
-        const cached = sessionStorage.getItem(PENDING_INVITE_KEY);
+        const cached = sessionStorage.getItem(PENDING_INVITE_KEY) || localStorage.getItem(PENDING_INVITE_LOCAL_KEY);
         if (cached) return JSON.parse(cached);
       } catch {}
       return null;
@@ -1848,7 +1899,36 @@
 
     const initialInvite = readInviteFromUrl();
 
-    function setCloudUI({ dotClass, statusText, helperText, signedIn = false, userLabel = '', showCopyBtn = false, membersLabel = '', showRotate = false, errorMsg = '' }) {
+    function escapeText(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function renderEmailInvitesList(list) {
+      invitedEmailsCache = Array.isArray(list) ? list : [];
+      const container = document.getElementById('cloud-email-invites-list');
+      if (!container) return;
+      if (invitedEmailsCache.length === 0) {
+        container.innerHTML = '<div class="text-[10px] text-stone-400 italic">Chưa thêm Gmail nào. Thêm Gmail để người được chia sẻ tự vào đồng bộ ngay khi đăng nhập.</div>';
+        return;
+      }
+      container.innerHTML = invitedEmailsCache
+        .map(
+          (inv) => `
+          <div class="flex items-center justify-between gap-1.5 px-2 py-1 rounded-lg bg-stone-50 border border-stone-200/80 text-[11px]">
+            <span class="truncate text-stone-700">${escapeText(inv.email)}</span>
+            <button onclick="removeEmailInvite('${escapeText(inv.inviteId)}')" title="Thu hồi quyền" class="text-stone-400 hover:text-rose-700 font-bold shrink-0 px-1">✕</button>
+          </div>
+        `
+        )
+        .join('');
+    }
+
+    function setCloudUI({ dotClass, statusText, helperText, signedIn = false, userLabel = '', showCopyBtn = false, showEmailInviteBox = false, membersLabel = '', showRotate = false, errorMsg = '' }) {
       const dot = document.getElementById('cloud-dot');
       const status = document.getElementById('cloud-status-text');
       const helper = document.getElementById('cloud-helper-text');
@@ -1856,9 +1936,12 @@
       const inBox = document.getElementById('cloud-signed-in-actions');
       const uLabel = document.getElementById('cloud-user-label');
       const copyBtn = document.getElementById('cloud-copy-invite-btn');
+      const ghCopyBtn = document.getElementById('cloud-copy-github-invite-btn');
+      const emailBox = document.getElementById('cloud-email-invite-box');
       const mLabel = document.getElementById('cloud-members-label');
       const rotBtn = document.getElementById('cloud-rotate-btn');
       const errBox = document.getElementById('cloud-error-box');
+      const errText = document.getElementById('cloud-error-text');
 
       if (dot) dot.className = `w-2 h-2 rounded-full ${dotClass}`;
       if (status) status.textContent = statusText;
@@ -1867,12 +1950,27 @@
       if (inBox) inBox.classList.toggle('hidden', !signedIn);
       if (uLabel) uLabel.textContent = userLabel;
       if (copyBtn) copyBtn.classList.toggle('hidden', !showCopyBtn);
+      if (ghCopyBtn) {
+        const onGithub = (window.location.hostname || '').endsWith('github.io');
+        ghCopyBtn.classList.toggle('hidden', !showCopyBtn || onGithub || !activeTokenId || !planOwnerUid);
+      }
+      if (emailBox) emailBox.classList.toggle('hidden', !showEmailInviteBox);
       if (mLabel) mLabel.textContent = membersLabel;
       if (rotBtn) rotBtn.classList.toggle('hidden', !showRotate);
-      if (errBox) {
-        errBox.textContent = errorMsg;
+      if (errBox && errText) {
+        errText.textContent = errorMsg;
         errBox.classList.toggle('hidden', !errorMsg);
       }
+    }
+
+    function withTimeout(promise, ms = 12000, label = 'TIMEOUT') {
+      let timer;
+      return Promise.race([
+        promise,
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error(label)), ms);
+        }),
+      ]).finally(() => clearTimeout(timer));
     }
 
     function clearSubscriptions() {
@@ -1883,11 +1981,11 @@
       isConnected = false;
     }
 
-    function generateTokenId() {
+    function generateTokenId(prefix = 'wd_') {
       const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
       const arr = new Uint8Array(18);
       crypto.getRandomValues(arr);
-      let out = 'wd_';
+      let out = prefix;
       for (let i = 0; i < arr.length; i++) {
         out += chars[arr[i] % chars.length];
       }
@@ -1964,7 +2062,7 @@
           }
         }
         activeTokenId = foundActive;
-        activeInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(foundActive)}&o=${encodeURIComponent(planOwnerUid)}`;
+        activeInviteUrl = `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(foundActive)}&o=${encodeURIComponent(planOwnerUid)}`;
         localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
       } catch (err) {
         handleFirestoreError(err, OperationType.LIST, tokensColPath);
@@ -2054,6 +2152,44 @@
           role: 'editor',
           displayName: String(user.displayName || user.email || 'Thành viên').slice(0, 120),
           tokenUsed: invite.token,
+          joinedAt: serverTimestamp(),
+        });
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, memberPath);
+      }
+      return false;
+    }
+
+    async function tryJoinByEmailInvite(user) {
+      const userEmail = String(user.email || '').trim().toLowerCase();
+      if (!userEmail) return false;
+      const colPath = `plans/${PLAN_ID}/emailInvites`;
+      let matched = null;
+      try {
+        const qEmail = query(
+          collection(db, 'plans', PLAN_ID, 'emailInvites'),
+          where('email', '==', userEmail)
+        );
+        const snap = await getDocs(qEmail);
+        snap.forEach((d) => {
+          const data = d.data();
+          if (data?.active && data?.inviteId && data?.planOwnerUid) {
+            matched = data;
+          }
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, colPath);
+      }
+      if (!matched) return false;
+      const memberPath = `plans/${PLAN_ID}/members/${user.uid}`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid), {
+          uid: user.uid,
+          planOwnerUid: matched.planOwnerUid,
+          role: 'editor',
+          displayName: String(user.displayName || userEmail).slice(0, 120),
+          tokenUsed: matched.inviteId,
           joinedAt: serverTimestamp(),
         });
         return true;
@@ -2165,6 +2301,25 @@
           }
         );
         unsubs.push(u4);
+
+        const emailInvitesPath = `plans/${PLAN_ID}/emailInvites`;
+        const qInvites = query(collection(db, 'plans', PLAN_ID, 'emailInvites'), where('planOwnerUid', '==', planOwnerUid));
+        const u5 = onSnapshot(
+          qInvites,
+          (snap) => {
+            const list = [];
+            snap.forEach((docSnap) => {
+              const d = docSnap.data();
+              if (d?.active && d?.email) list.push(d);
+            });
+            list.sort((a, b) => String(a.email).localeCompare(String(b.email)));
+            renderEmailInvitesList(list);
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, emailInvitesPath);
+          }
+        );
+        unsubs.push(u5);
       }
     }
 
@@ -2247,7 +2402,11 @@
       }
 
       app = initializeApp(firebaseConfig);
-      db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      db = initializeFirestore(
+        app,
+        { experimentalAutoDetectLongPolling: true },
+        firebaseConfig.firestoreDatabaseId
+      );
       auth = getAuth(app);
 
       async function testConnection() {
@@ -2261,7 +2420,7 @@
       }
       testConnection();
 
-      onAuthStateChanged(auth, async (user) => {
+      async function connectUserSession(user) {
         clearSubscriptions();
         currentUser = user;
 
@@ -2278,14 +2437,18 @@
           return;
         }
 
-        const userEmail = (user.email || '').toLowerCase();
+        const userEmail = (user.email || '').trim().toLowerCase();
         const isBootstrapEmail = userEmail === BOOTSTRAP_OWNER_EMAIL;
+        const displayUserLabel = user.displayName && user.email && user.displayName !== user.email
+          ? `${user.displayName} (${user.email})`
+          : `${user.displayName || user.email}`;
+
         setCloudUI({
           dotClass: 'bg-amber-500 animate-pulse',
           statusText: 'Đang kết nối...',
           helperText: 'Đang đồng bộ dữ liệu đám mây cho anh Quân & chị Vy...',
           signedIn: true,
-          userLabel: `${user.displayName || user.email}`,
+          userLabel: displayUserLabel,
         });
 
         try {
@@ -2294,22 +2457,37 @@
           let needsJoin = false;
 
           try {
-            planSnap = await getDoc(doc(db, 'plans', PLAN_ID));
+            planSnap = await withTimeout(getDoc(doc(db, 'plans', PLAN_ID)), 12000, 'TIMEOUT');
           } catch (err) {
             const msg = err?.message || '';
             if (msg.includes('permission') || err?.code === 'permission-denied') {
               needsJoin = true;
+            } else if (msg === 'TIMEOUT' || msg.includes('offline')) {
+              throw new Error('CONNECTION_TIMEOUT');
             } else {
               handleFirestoreError(err, OperationType.GET, planPath);
             }
           }
 
           if (needsJoin) {
+            let joined = false;
             const pending = readInviteFromUrl();
             if (pending && pending.token && pending.ownerUid) {
-              await joinPlanWithInvite(user, pending);
               try {
-                planSnap = await getDoc(doc(db, 'plans', PLAN_ID));
+                joined = await withTimeout(joinPlanWithInvite(user, pending), 12000, 'TIMEOUT');
+              } catch (err) {
+                const m = err?.message || '';
+                if (!m.includes('permission') && !m.includes('Missing or insufficient permissions')) {
+                  throw err;
+                }
+              }
+            }
+            if (!joined) {
+              joined = await withTimeout(tryJoinByEmailInvite(user), 12000, 'TIMEOUT');
+            }
+            if (joined) {
+              try {
+                planSnap = await withTimeout(getDoc(doc(db, 'plans', PLAN_ID)), 12000, 'TIMEOUT');
               } catch (err) {
                 handleFirestoreError(err, OperationType.GET, planPath);
               }
@@ -2351,7 +2529,7 @@
           if (isOwner) {
             await ensureOwnerToken(user);
           } else {
-            activeInviteUrl = localStorage.getItem(SAVED_INVITE_URL_KEY) || '';
+            activeInviteUrl = sanitizeCachedInviteUrl(localStorage.getItem(SAVED_INVITE_URL_KEY) || '');
           }
 
           isConnected = true;
@@ -2397,8 +2575,9 @@
               ? 'Mọi chỉnh sửa được lưu đám mây và cập nhật tức thì cho người được mời.'
               : 'Đã kết nối kế hoạch chung ♥ Mọi thay đổi của bạn sẽ đồng bộ ngay với anh Quân & chị Vy.',
             signedIn: true,
-            userLabel: `${user.displayName || user.email}`,
+            userLabel: displayUserLabel,
             showCopyBtn: Boolean(activeInviteUrl),
+            showEmailInviteBox: isOwner,
             membersLabel: isOwner ? '1 người đang đồng bộ' : 'Cộng tác viên',
             showRotate: isOwner,
           });
@@ -2406,26 +2585,37 @@
           const msg = err?.message || '';
           let friendly = 'Chưa thể kết nối đồng bộ lúc này.';
           if (msg === 'PERMISSION_NO_INVITE' || msg.includes('Missing or insufficient permissions')) {
-            friendly = 'Tài khoản này chưa có quyền truy cập kế hoạch riêng. Hãy mở bằng "Link mời cùng sửa" do Anh Quân chia sẻ.';
+            friendly = `Tài khoản ${user.email || ''} chưa được cấp quyền truy cập. Anh Quân (${BOOTSTRAP_OWNER_EMAIL}) hãy thêm email này vào mục "Thêm Gmail cùng sửa" trong ứng dụng hoặc gửi "Link mời cùng sửa" nhé.`;
           } else if (msg === 'PLAN_NOT_INITIALIZED') {
-            friendly = 'Kế hoạch đám mây chưa được Anh Quân khởi tạo. Anh Quân hãy đăng nhập Google trước nhé.';
+            friendly = `Kế hoạch đám mây chưa được khởi tạo. Anh Quân (${BOOTSTRAP_OWNER_EMAIL}) hãy đăng nhập Google một lần trước nhé.`;
+          } else if (msg === 'CONNECTION_TIMEOUT' || msg === 'TIMEOUT') {
+            friendly = 'Kết nối tới máy chủ đồng bộ bị chậm hoặc bị chặn mạng. Vui lòng thử lại hoặc mở bằng trình duyệt Chrome/Safari.';
           }
           setCloudUI({
             dotClass: 'bg-rose-500',
-            statusText: 'Chưa có quyền',
+            statusText: 'Chưa kết nối',
             helperText: 'Bạn vẫn có thể xem bản lưu cục bộ trên máy.',
             signedIn: true,
-            userLabel: `${user.displayName || user.email}`,
+            userLabel: displayUserLabel,
             showCopyBtn: false,
+            showEmailInviteBox: false,
             membersLabel: '',
             showRotate: false,
             errorMsg: friendly,
           });
         }
-      });
+      }
+
+      onAuthStateChanged(auth, connectUserSession);
+      window.__retryCloudConnect = () => connectUserSession(auth.currentUser);
     }
 
     window.WeddingCloudSync = {
+      retryConnect: () => {
+        if (typeof window.__retryCloudConnect === 'function') {
+          window.__retryCloudConnect();
+        }
+      },
       signIn: async () => {
         if (!auth) return;
         const provider = new GoogleAuthProvider();
@@ -2433,12 +2623,21 @@
           await signInWithPopup(auth, provider);
         } catch (err) {
           console.error('Google Sign-In failed:', err);
+          const code = err?.code || '';
+          let errText = err?.message || 'Đăng nhập thất bại.';
+          if (code === 'auth/popup-blocked') {
+            errText = 'Trình duyệt đang chặn cửa sổ đăng nhập Google. Vui lòng cho phép popup hoặc mở link bằng Chrome/Safari.';
+          } else if (code === 'auth/unauthorized-domain') {
+            errText = `Tên miền "${window.location.hostname}" chưa được cấp phép trong Firebase Authentication > Authorized domains.`;
+          } else if (code === 'auth/popup-closed-by-user') {
+            errText = 'Cửa sổ đăng nhập đã bị đóng trước khi hoàn tất.';
+          }
           setCloudUI({
             dotClass: 'bg-rose-500',
             statusText: 'Lỗi đăng nhập',
-            helperText: 'Không mở được cửa sổ đăng nhập Google. Vui lòng cho phép popup và thử lại.',
+            helperText: 'Không mở được cửa sổ đăng nhập Google. Vui lòng kiểm tra popup hoặc mở bằng Chrome/Safari.',
             signedIn: false,
-            errorMsg: err?.message || 'Đăng nhập thất bại.',
+            errorMsg: errText,
           });
         }
       },
@@ -2456,15 +2655,23 @@
           });
         }, delayMs);
       },
-      copyInviteLink: async () => {
-        const url = activeInviteUrl || localStorage.getItem(SAVED_INVITE_URL_KEY) || '';
+      copyInviteLink: async (target = 'default') => {
+        let url = '';
+        if (target === 'github' && activeTokenId && planOwnerUid) {
+          url = `${GITHUB_PAGES_BASE_URL}?invite=${encodeURIComponent(activeTokenId)}&o=${encodeURIComponent(planOwnerUid)}`;
+        } else {
+          url = sanitizeCachedInviteUrl(activeInviteUrl || localStorage.getItem(SAVED_INVITE_URL_KEY) || '');
+        }
         if (!url) {
           window.__weddingApp?.notifyToast('Chưa có link mời, hãy thử tải lại trang');
           return;
         }
+        const successMsg = target === 'github'
+          ? 'Đã sao chép link mời bản GitHub Pages ♥'
+          : 'Đã sao chép link mời đồng bộ trực tiếp ♥';
         try {
           await navigator.clipboard.writeText(url);
-          window.__weddingApp?.notifyToast('Đã sao chép link mời đồng bộ trực tiếp ♥');
+          window.__weddingApp?.notifyToast(successMsg);
         } catch {
           const ta = document.createElement('textarea');
           ta.value = url;
@@ -2474,7 +2681,7 @@
           ta.select();
           try {
             document.execCommand('copy');
-            window.__weddingApp?.notifyToast('Đã sao chép link mời đồng bộ trực tiếp ♥');
+            window.__weddingApp?.notifyToast(successMsg);
           } catch {
             window.__weddingApp?.notifyToast('Không thể tự copy, hãy kiểm tra quyền trình duyệt');
           }
@@ -2511,13 +2718,75 @@
             handleFirestoreError(err, OperationType.CREATE, newTokPath);
           }
           activeTokenId = nextTok;
-          activeInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(nextTok)}&o=${encodeURIComponent(planOwnerUid)}`;
+          activeInviteUrl = `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(nextTok)}&o=${encodeURIComponent(planOwnerUid)}`;
           localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
           await navigator.clipboard.writeText(activeInviteUrl).catch(() => {});
           window.__weddingApp?.notifyToast('Đã tạo & sao chép link mời mới');
         } catch (err) {
           console.error('Rotate token failed:', err);
           window.__weddingApp?.notifyToast('Không thể đổi link mời lúc này');
+        }
+      },
+      addEmailInvite: async (rawEmail) => {
+        if (!isOwner || !currentUser || !db || !planOwnerUid) return;
+        const email = String(rawEmail || '').trim().toLowerCase();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 160) {
+          window.__weddingApp?.notifyToast('Vui lòng nhập địa chỉ Gmail hợp lệ');
+          return;
+        }
+        if (email === BOOTSTRAP_OWNER_EMAIL) {
+          window.__weddingApp?.notifyToast('Email chủ kế hoạch đã có sẵn toàn quyền rồi');
+          return;
+        }
+        if (invitedEmailsCache.some((inv) => String(inv.email || '').toLowerCase() === email)) {
+          window.__weddingApp?.notifyToast('Gmail này đã có trong danh sách rồi');
+          return;
+        }
+        const inviteId = generateTokenId('em_');
+        const invitePath = `plans/${PLAN_ID}/emailInvites/${inviteId}`;
+        try {
+          await setDoc(doc(db, 'plans', PLAN_ID, 'emailInvites', inviteId), {
+            inviteId,
+            email,
+            planOwnerUid,
+            role: 'editor',
+            active: true,
+            createdByUid: currentUser.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+          const input = document.getElementById('cloud-invite-email-input');
+          if (input) input.value = '';
+          window.__weddingApp?.notifyToast(`Đã thêm ${email} vào Firebase ♥`);
+        } catch (err) {
+          handleFirestoreError(err, OperationType.CREATE, invitePath);
+        }
+      },
+      removeEmailInvite: async (inviteId) => {
+        if (!isOwner || !currentUser || !db || !inviteId) return;
+        const invitePath = `plans/${PLAN_ID}/emailInvites/${inviteId}`;
+        try {
+          await deleteDoc(doc(db, 'plans', PLAN_ID, 'emailInvites', inviteId));
+          if (planOwnerUid) {
+            const membersPath = `plans/${PLAN_ID}/members`;
+            try {
+              const qMem = query(collection(db, 'plans', PLAN_ID, 'members'), where('planOwnerUid', '==', planOwnerUid));
+              const memSnap = await getDocs(qMem);
+              const deletions = [];
+              memSnap.forEach((docSnap) => {
+                const m = docSnap.data();
+                if (m?.tokenUsed === inviteId && docSnap.id !== currentUser.uid) {
+                  deletions.push(deleteDoc(doc(db, 'plans', PLAN_ID, 'members', docSnap.id)));
+                }
+              });
+              if (deletions.length > 0) await Promise.all(deletions);
+            } catch (memErr) {
+              handleFirestoreError(memErr, OperationType.DELETE, membersPath);
+            }
+          }
+          window.__weddingApp?.notifyToast('Đã xóa Gmail & thu hồi quyền đồng bộ');
+        } catch (err) {
+          handleFirestoreError(err, OperationType.DELETE, invitePath);
         }
       },
     };

@@ -73,6 +73,22 @@
         "updatedAt": { "type": "string", "format": "date-time" }
       },
       "required": ["token", "planOwnerUid", "role", "active", "createdByUid", "createdAt", "updatedAt"]
+    },
+    "EmailInvite": {
+      "title": "EmailInvite",
+      "description": "Email-based invite allowing a verified Google user with that email to join and collaborate on the wedding plan.",
+      "type": "object",
+      "properties": {
+        "inviteId": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "planOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["editor"] },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["inviteId", "email", "planOwnerUid", "role", "active", "createdByUid", "createdAt", "updatedAt"]
     }
   },
   "firestore": {
@@ -91,6 +107,10 @@
     "/plans/{planId}/shareTokens/{tokenId}": {
       "schema": { "$ref": "#/entities/ShareToken" },
       "description": "Active or revoked invite tokens for sharing edit access."
+    },
+    "/plans/{planId}/emailInvites/{inviteId}": {
+      "schema": { "$ref": "#/entities/EmailInvite" },
+      "description": "Approved collaborator email invites for joining directly via Google Sign-In."
     }
   }
 }

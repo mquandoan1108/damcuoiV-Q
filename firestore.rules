@@ -12,12 +12,14 @@ service cloud.firestore {
     }
 
     function isVerifiedUser() {
-      return isSignedIn() && request.auth.token.email_verified == true;
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email is string;
     }
 
     function isBootstrappedAdmin() {
       return isVerifiedUser()
-        && request.auth.token.email == 'minhquantyt1108@gmail.com';
+        && request.auth.token.email.lower() == 'minhquantyt1108@gmail.com';
     }
 
     function isValidId(id) {
@@ -129,6 +131,22 @@ service cloud.firestore {
         && data.updatedAt is timestamp && data.updatedAt == request.time;
     }
 
+    function isValidEmailInvite(inviteId, data) {
+      return data.keys().hasAll(['inviteId', 'email', 'planOwnerUid', 'role', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['inviteId', 'email', 'planOwnerUid', 'role', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.inviteId is string && data.inviteId == inviteId && data.inviteId.size() >= 8 && data.inviteId.size() <= 64
+        && data.inviteId.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.email is string && data.email.size() >= 3 && data.email.size() <= 160
+        && data.email == data.email.lower()
+        && data.email.matches('^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$')
+        && data.planOwnerUid is string && data.planOwnerUid.size() >= 1 && data.planOwnerUid.size() <= 128
+        && data.role is string && data.role == 'editor'
+        && data.active is bool
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
     // --- Collection Rules ---
     match /plans/{planId} {
       allow get: if isValidId(planId) && isPlanMember(planId);
@@ -209,6 +227,16 @@ service cloud.firestore {
               && isValidId(incoming().tokenUsed)
               && exists(/databases/$(database)/documents/plans/$(planId)/shareTokens/$(incoming().tokenUsed))
               && get(/databases/$(database)/documents/plans/$(planId)/shareTokens/$(incoming().tokenUsed)).data.active == true
+            ) ||
+            // Invited collaborator joining via owner-approved email invite
+            (
+              request.auth.uid == memberUid
+              && incoming().role == 'editor'
+              && incoming().tokenUsed.size() >= 8
+              && isValidId(incoming().tokenUsed)
+              && exists(/databases/$(database)/documents/plans/$(planId)/emailInvites/$(incoming().tokenUsed))
+              && get(/databases/$(database)/documents/plans/$(planId)/emailInvites/$(incoming().tokenUsed)).data.active == true
+              && get(/databases/$(database)/documents/plans/$(planId)/emailInvites/$(incoming().tokenUsed)).data.email == request.auth.token.email.lower()
             )
           );
 
@@ -255,6 +283,41 @@ service cloud.firestore {
           && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
 
         allow delete: if isValidId(planId) && isValidId(tokenId) && isPlanOwner(planId);
+      }
+
+      // Approved Email Invites
+      match /emailInvites/{inviteId} {
+        allow get: if isValidId(planId) && isValidId(inviteId) && isVerifiedUser() && (
+          isPlanOwner(planId) ||
+          resource.data.email == request.auth.token.email.lower()
+        );
+        allow list: if isVerifiedUser() && (
+          isBootstrappedAdmin() ||
+          resource.data.planOwnerUid == request.auth.uid ||
+          resource.data.email == request.auth.token.email.lower()
+        );
+
+        allow create: if isValidId(planId)
+          && isValidId(inviteId)
+          && isPlanOwner(planId)
+          && isValidEmailInvite(inviteId, incoming())
+          && planExists(planId)
+          && incoming().planOwnerUid == planDoc(planId).data.ownerUid
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time;
+
+        allow update: if isValidId(planId)
+          && isValidId(inviteId)
+          && isPlanOwner(planId)
+          && isValidEmailInvite(inviteId, incoming())
+          && incoming().inviteId == existing().inviteId
+          && incoming().email == existing().email
+          && incoming().planOwnerUid == existing().planOwnerUid
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
+
+        allow delete: if isValidId(planId) && isValidId(inviteId) && isPlanOwner(planId);
       }
     }
   }
