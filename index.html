@@ -5,8 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đám Cưới Tụi Mình</title>
   <meta name="description" content="Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy." />
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Đám Cưới Tụi Mình" />
   <meta property="og:title" content="Đám Cưới Tụi Mình" />
   <meta property="og:description" content="Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy." />
+  <meta name="twitter:card" content="summary" />
+  <meta name="twitter:title" content="Đám Cưới Tụi Mình" />
+  <meta name="twitter:description" content="Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -483,13 +488,13 @@
           <button onclick="askQuickPrompt('Em xem giúp anh chị bảng dự toán hiện tại, làm sao để tối ưu chi phí về đúng mục tiêu ngân sách?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
             💡 Tối ưu về dưới trần ngân sách
           </button>
-          <button onclick="askQuickPrompt('Em gợi ý giúp anh chị một số trung tâm tiệc cưới phù hợp 55 bàn tại TP.HCM kèm các lưu ý quan trọng khi đặt cọc nhé.')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+          <button id="qp-venues" onclick="askQuickPrompt('venues')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
             🏛️ Gợi ý sảnh tiệc 55 bàn
           </button>
           <button onclick="askQuickPrompt('Em kiểm tra giúp anh chị xem bảng dự toán và checklist hiện tại có còn thiếu hạng mục quan trọng nào không?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
             📋 Rà soát hạng mục còn thiếu
           </button>
-          <button onclick="askQuickPrompt('Em tư vấn giúp anh chị cách ước lượng bia, nước ngọt và bàn dự phòng hợp lý cho tiệc 55 bàn tại TP.HCM nhé?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+          <button onclick="askQuickPrompt('drinks')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
             🍻 Tính thức uống & bàn dự phòng
           </button>
         </div>
@@ -827,6 +832,10 @@
       if (sub) {
         const estShort = ((estimated || 0) / 1000000).toFixed(1).replace(/\.0$/, '') + 'tr';
         sub.textContent = `${state.settings.tables} bàn • ${estShort} / ${state.settings.targetBudgetMil}tr`;
+      }
+      const qpVenues = document.getElementById('qp-venues');
+      if (qpVenues) {
+        qpVenues.textContent = `🏛️ Gợi ý sảnh tiệc ${state.settings.tables} bàn`;
       }
     }
 
@@ -1512,7 +1521,14 @@
       }
     }
 
-    function askQuickPrompt(text) {
+    function askQuickPrompt(textOrKey) {
+      const tables = state.settings.tables;
+      let text = textOrKey;
+      if (textOrKey === 'venues') {
+        text = `Em gợi ý giúp anh chị một số trung tâm tiệc cưới phù hợp ${tables} bàn tại TP.HCM kèm các lưu ý quan trọng khi đặt cọc nhé.`;
+      } else if (textOrKey === 'drinks') {
+        text = `Em tư vấn giúp anh chị cách ước lượng bia, nước ngọt và bàn dự phòng hợp lý cho tiệc ${tables} bàn tại TP.HCM nhé?`;
+      }
       const input = document.getElementById('chat-input');
       if (input) {
         input.value = text;
