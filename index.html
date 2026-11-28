@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Đám Cưới Tụi Mình</title>
+  <meta name="description" content="Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy." />
+  <meta property="og:title" content="Đám Cưới Tụi Mình" />
+  <meta property="og:description" content="Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy." />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
@@ -825,7 +828,6 @@
         const estShort = ((estimated || 0) / 1000000).toFixed(1).replace(/\.0$/, '') + 'tr';
         sub.textContent = `${state.settings.tables} bàn • ${estShort} / ${state.settings.targetBudgetMil}tr`;
       }
-      document.title = `Kế Hoạch Đám Cưới — Anh Quân & Chị Vy • ${state.settings.tables} Bàn • ${state.settings.targetBudgetMil}tr`;
     }
 
     function renderAll() {
@@ -1562,6 +1564,9 @@
 
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
+          if (res.status === 404 || res.status === 405) {
+            throw new Error('Tính năng Trợ lý AI cần chạy qua máy chủ Node.js (không hỗ trợ trên web tĩnh GitHub Pages). Anh chị vẫn dùng đầy đủ Tổng quan, Dự toán và Checklist bình thường nhé!');
+          }
           throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
         }
 
