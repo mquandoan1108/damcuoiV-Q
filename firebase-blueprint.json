@@ -1,0 +1,96 @@
+{
+  "entities": {
+    "WeddingPlan": {
+      "title": "WeddingPlan",
+      "description": "Shared wedding plan configuration and ownership metadata.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "ownerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "ownerEmail": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "tables": { "type": "number" },
+        "targetBudgetMil": { "type": "number" },
+        "giftPerTableMil": { "type": "number" },
+        "weddingDate": { "type": "string", "maxLength": 32 },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title",
+        "ownerUid",
+        "ownerEmail",
+        "tables",
+        "targetBudgetMil",
+        "giftPerTableMil",
+        "weddingDate",
+        "updatedByUid",
+        "updatedByEmail",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PlanBoard": {
+      "title": "PlanBoard",
+      "description": "Synchronized budget items or checklist tasks board for a wedding plan.",
+      "type": "object",
+      "properties": {
+        "boardType": { "type": "string", "enum": ["budget", "checklist"] },
+        "items": { "type": "array" },
+        "checklist": { "type": "array" },
+        "updatedByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "updatedByEmail": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["boardType", "updatedByUid", "updatedByEmail", "updatedAt"]
+    },
+    "PlanMember": {
+      "title": "PlanMember",
+      "description": "Authorized collaborator membership record for a wedding plan.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "planOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["owner", "editor"] },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "tokenUsed": { "type": "string", "maxLength": 64 },
+        "joinedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "planOwnerUid", "role", "displayName", "tokenUsed", "joinedAt"]
+    },
+    "ShareToken": {
+      "title": "ShareToken",
+      "description": "Revocable share invite token allowing collaborators to join a wedding plan.",
+      "type": "object",
+      "properties": {
+        "token": { "type": "string", "minLength": 8, "maxLength": 64, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "planOwnerUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "enum": ["editor"] },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["token", "planOwnerUid", "role", "active", "createdByUid", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/plans/{planId}": {
+      "schema": { "$ref": "#/entities/WeddingPlan" },
+      "description": "Shared wedding plan settings and owner metadata."
+    },
+    "/plans/{planId}/boards/{boardId}": {
+      "schema": { "$ref": "#/entities/PlanBoard" },
+      "description": "Synchronized budget ('budget') and checklist ('checklist') boards."
+    },
+    "/plans/{planId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/PlanMember" },
+      "description": "Authorized collaborators on the wedding plan."
+    },
+    "/plans/{planId}/shareTokens/{tokenId}": {
+      "schema": { "$ref": "#/entities/ShareToken" },
+      "description": "Active or revoked invite tokens for sharing edit access."
+    }
+  }
+}

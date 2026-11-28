@@ -1,0 +1,261 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email == 'minhquantyt1108@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Plan Role Helpers ---
+    function planDoc(planId) {
+      return get(/databases/$(database)/documents/plans/$(planId));
+    }
+
+    function planExists(planId) {
+      return exists(/databases/$(database)/documents/plans/$(planId));
+    }
+
+    function isPlanOwner(planId) {
+      return isVerifiedUser() && (
+        isBootstrappedAdmin() ||
+        (planExists(planId) && planDoc(planId).data.ownerUid == request.auth.uid)
+      );
+    }
+
+    function isPlanMember(planId) {
+      return isVerifiedUser() && (
+        isPlanOwner(planId) ||
+        exists(/databases/$(database)/documents/plans/$(planId)/members/$(request.auth.uid))
+      );
+    }
+
+    // --- Validation Blueprints ---
+    function isValidPlan(data) {
+      return data.keys().hasAll([
+          'title', 'ownerUid', 'ownerEmail', 'tables', 'targetBudgetMil',
+          'giftPerTableMil', 'weddingDate', 'updatedByUid', 'updatedByEmail',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'title', 'ownerUid', 'ownerEmail', 'tables', 'targetBudgetMil',
+          'giftPerTableMil', 'weddingDate', 'updatedByUid', 'updatedByEmail',
+          'createdAt', 'updatedAt'
+        ])
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 120
+        && data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128
+        && data.ownerEmail is string && data.ownerEmail.size() >= 3 && data.ownerEmail.size() <= 160
+        && data.tables is number && data.tables >= 1 && data.tables <= 500
+        && data.targetBudgetMil is number && data.targetBudgetMil >= 0 && data.targetBudgetMil <= 100000
+        && data.giftPerTableMil is number && data.giftPerTableMil >= 0 && data.giftPerTableMil <= 1000
+        && data.weddingDate is string && data.weddingDate.size() <= 32
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+        && data.updatedByEmail is string && data.updatedByEmail.size() <= 160
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    function isValidBoard(boardId, data) {
+      return data.keys().hasAll(['boardType', 'updatedByUid', 'updatedByEmail', 'updatedAt'])
+        && data.keys().hasOnly(['boardType', 'items', 'checklist', 'updatedByUid', 'updatedByEmail', 'updatedAt'])
+        && data.updatedByUid is string && data.updatedByUid == request.auth.uid && data.updatedByUid.size() <= 128
+        && data.updatedByEmail is string && data.updatedByEmail.size() <= 160
+        && data.updatedAt is timestamp && data.updatedAt == request.time
+        && (
+          (boardId == 'budget'
+            && data.boardType == 'budget'
+            && data.keys().hasAll(['items'])
+            && !data.keys().hasAny(['checklist'])
+            && data.items is list
+            && data.items.size() <= 300
+            && (data.items.size() == 0 || data.items[0] is map))
+          ||
+          (boardId == 'checklist'
+            && data.boardType == 'checklist'
+            && data.keys().hasAll(['checklist'])
+            && !data.keys().hasAny(['items'])
+            && data.checklist is list
+            && data.checklist.size() <= 300
+            && (data.checklist.size() == 0 || data.checklist[0] is map))
+        );
+    }
+
+    function isValidMember(memberUid, data) {
+      return data.keys().hasAll(['uid', 'planOwnerUid', 'role', 'displayName', 'tokenUsed', 'joinedAt'])
+        && data.keys().hasOnly(['uid', 'planOwnerUid', 'role', 'displayName', 'tokenUsed', 'joinedAt'])
+        && data.uid is string && data.uid == memberUid && data.uid.size() >= 1 && data.uid.size() <= 128
+        && data.planOwnerUid is string && data.planOwnerUid.size() >= 1 && data.planOwnerUid.size() <= 128
+        && data.role is string && data.role in ['owner', 'editor']
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.tokenUsed is string && data.tokenUsed.size() <= 64
+        && data.joinedAt is timestamp;
+    }
+
+    function isValidShareToken(tokenId, data) {
+      return data.keys().hasAll(['token', 'planOwnerUid', 'role', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['token', 'planOwnerUid', 'role', 'active', 'createdByUid', 'createdAt', 'updatedAt'])
+        && data.token is string && data.token == tokenId && data.token.size() >= 8 && data.token.size() <= 64
+        && data.token.matches('^[a-zA-Z0-9_\\-]+$')
+        && data.planOwnerUid is string && data.planOwnerUid.size() >= 1 && data.planOwnerUid.size() <= 128
+        && data.role is string && data.role == 'editor'
+        && data.active is bool
+        && data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp && data.updatedAt == request.time;
+    }
+
+    // --- Collection Rules ---
+    match /plans/{planId} {
+      allow get: if isValidId(planId) && isPlanMember(planId);
+      allow list: if false;
+
+      allow create: if isValidId(planId)
+        && isVerifiedUser()
+        && (planId != 'damcuoi-quan-vy' || isBootstrappedAdmin())
+        && isValidPlan(incoming())
+        && incoming().ownerUid == request.auth.uid
+        && incoming().createdAt == request.time;
+
+      allow update: if isValidId(planId)
+        && isPlanMember(planId)
+        && isValidPlan(incoming())
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().ownerEmail == existing().ownerEmail
+        && incoming().createdAt == existing().createdAt
+        && (
+          // Action: Update settings/title by owner or collaborator
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title', 'tables', 'targetBudgetMil', 'giftPerTableMil',
+            'weddingDate', 'updatedByUid', 'updatedByEmail', 'updatedAt'
+          ])
+        );
+
+      allow delete: if isValidId(planId) && isPlanOwner(planId);
+
+      // Budget & Checklist Boards
+      match /boards/{boardId} {
+        allow get: if isValidId(planId) && isValidId(boardId) && isPlanMember(planId);
+        allow list: if false;
+
+        allow create: if isValidId(planId)
+          && isValidId(boardId)
+          && isPlanMember(planId)
+          && isValidBoard(boardId, incoming());
+
+        allow update: if isValidId(planId)
+          && isValidId(boardId)
+          && isPlanMember(planId)
+          && isValidBoard(boardId, incoming())
+          && incoming().boardType == existing().boardType
+          && (
+            (boardId == 'budget' && incoming().diff(existing()).affectedKeys().hasOnly(['items', 'updatedByUid', 'updatedByEmail', 'updatedAt'])) ||
+            (boardId == 'checklist' && incoming().diff(existing()).affectedKeys().hasOnly(['checklist', 'updatedByUid', 'updatedByEmail', 'updatedAt']))
+          );
+
+        allow delete: if isValidId(planId) && isValidId(boardId) && isPlanOwner(planId);
+      }
+
+      // Authorized Members
+      match /members/{memberUid} {
+        allow get: if isValidId(planId) && isValidId(memberUid) && (
+          isPlanOwner(planId) ||
+          (isVerifiedUser() && request.auth.uid == memberUid)
+        );
+        allow list: if isVerifiedUser() && (
+          isBootstrappedAdmin() ||
+          resource.data.planOwnerUid == request.auth.uid
+        );
+
+        allow create: if isValidId(planId)
+          && isValidId(memberUid)
+          && isVerifiedUser()
+          && isValidMember(memberUid, incoming())
+          && planExists(planId)
+          && incoming().planOwnerUid == planDoc(planId).data.ownerUid
+          && incoming().joinedAt == request.time
+          && (
+            // Owner registering self or adding member
+            (isPlanOwner(planId)) ||
+            // Invited collaborator joining with an active share token
+            (
+              request.auth.uid == memberUid
+              && incoming().role == 'editor'
+              && incoming().tokenUsed.size() >= 8
+              && isValidId(incoming().tokenUsed)
+              && exists(/databases/$(database)/documents/plans/$(planId)/shareTokens/$(incoming().tokenUsed))
+              && get(/databases/$(database)/documents/plans/$(planId)/shareTokens/$(incoming().tokenUsed)).data.active == true
+            )
+          );
+
+        allow update: if isValidId(planId)
+          && isValidId(memberUid)
+          && isPlanOwner(planId)
+          && isValidMember(memberUid, incoming())
+          && incoming().uid == existing().uid
+          && incoming().planOwnerUid == existing().planOwnerUid
+          && incoming().joinedAt == existing().joinedAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['role', 'displayName']);
+
+        allow delete: if isValidId(planId) && isValidId(memberUid) && (
+          isPlanOwner(planId) ||
+          (isVerifiedUser() && request.auth.uid == memberUid)
+        );
+      }
+
+      // Share Invite Tokens
+      match /shareTokens/{tokenId} {
+        allow get: if isValidId(planId) && isValidId(tokenId) && isPlanOwner(planId);
+        allow list: if isVerifiedUser() && (
+          isBootstrappedAdmin() ||
+          resource.data.planOwnerUid == request.auth.uid
+        );
+
+        allow create: if isValidId(planId)
+          && isValidId(tokenId)
+          && isPlanOwner(planId)
+          && isValidShareToken(tokenId, incoming())
+          && planExists(planId)
+          && incoming().planOwnerUid == planDoc(planId).data.ownerUid
+          && incoming().createdByUid == request.auth.uid
+          && incoming().createdAt == request.time;
+
+        allow update: if isValidId(planId)
+          && isValidId(tokenId)
+          && isPlanOwner(planId)
+          && isValidShareToken(tokenId, incoming())
+          && incoming().token == existing().token
+          && incoming().planOwnerUid == existing().planOwnerUid
+          && incoming().createdByUid == existing().createdByUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['active', 'updatedAt']);
+
+        allow delete: if isValidId(planId) && isValidId(tokenId) && isPlanOwner(planId);
+      }
+    }
+  }
+}

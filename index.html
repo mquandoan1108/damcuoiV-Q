@@ -183,6 +183,39 @@
             <span class="leading-snug">Trợ lý đám cưới của anh Quân và chị Vy</span>
           </button>
         </nav>
+
+        <!-- Cloud Sync & Share Card -->
+        <div id="cloud-sync-card" class="mt-4 rounded-2xl border border-stone-200/90 bg-white/85 p-3.5 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-stone-500">Đồng bộ trực tuyến</span>
+            <span id="cloud-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-stone-600">
+              <span id="cloud-dot" class="w-2 h-2 rounded-full bg-stone-300"></span>
+              <span id="cloud-status-text">Lưu trên máy</span>
+            </span>
+          </div>
+          <p id="cloud-helper-text" class="text-xs text-stone-600 leading-snug">
+            Đăng nhập Google để đồng bộ trực tiếp giữa anh Quân, chị Vy và người được chia sẻ.
+          </p>
+          <div id="cloud-signed-out-actions">
+            <button onclick="cloudSignIn()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-900 hover:bg-amber-800 text-amber-50 shadow-xs transition active:scale-[0.985]">
+              Đăng nhập Google để đồng bộ
+            </button>
+          </div>
+          <div id="cloud-signed-in-actions" class="hidden space-y-2">
+            <div id="cloud-user-label" class="text-[11px] font-medium text-stone-700 truncate"></div>
+            <button id="cloud-copy-invite-btn" onclick="copyInviteLink()" class="hidden w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 transition active:scale-[0.985]">
+              🔗 Sao chép link mời cùng sửa
+            </button>
+            <div class="flex items-center justify-between gap-2 text-[11px] text-stone-500 pt-0.5">
+              <span id="cloud-members-label"></span>
+              <div class="flex items-center gap-2.5 shrink-0">
+                <button id="cloud-rotate-btn" onclick="rotateInviteLink()" class="hidden hover:text-amber-900 underline">Đổi link</button>
+                <button onclick="cloudSignOut()" class="hover:text-rose-700 underline">Đăng xuất</button>
+              </div>
+            </div>
+          </div>
+          <div id="cloud-error-box" class="hidden text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-xl px-2.5 py-2 leading-snug"></div>
+        </div>
       </div>
 
       <div class="mt-4 pt-3 lg:mt-0 lg:pt-4 border-t border-stone-200 flex items-center justify-between gap-3 lg:block lg:space-y-2.5">
@@ -645,6 +678,7 @@
     }
 
     let toastNotifyTimer = null;
+    let isApplyingRemoteState = false;
 
     function saveState(message = 'Đã lưu thay đổi tự động', immediateToast = true) {
       try {
@@ -654,6 +688,9 @@
         }
       } catch (e) {
         console.warn('Lỗi lưu trạng thái:', e);
+      }
+      if (!isApplyingRemoteState && window.WeddingCloudSync && typeof window.WeddingCloudSync.schedulePush === 'function') {
+        window.WeddingCloudSync.schedulePush(state, immediateToast ? 120 : 450);
       }
       if (immediateToast) {
         clearTimeout(toastNotifyTimer);
@@ -1631,10 +1668,861 @@
       showToast('Đã tạo cuộc trò chuyện mới');
     }
 
+    function cloudSignIn() {
+      window.WeddingCloudSync?.signIn();
+    }
+
+    function cloudSignOut() {
+      window.WeddingCloudSync?.signOut();
+    }
+
+    function copyInviteLink() {
+      window.WeddingCloudSync?.copyInviteLink();
+    }
+
+    function rotateInviteLink() {
+      window.WeddingCloudSync?.rotateInviteLink();
+    }
+
+    let pendingBudgetRerender = false;
+    document.addEventListener('focusout', (e) => {
+      if (pendingBudgetRerender && e.target && e.target.closest && e.target.closest('#budget-rows')) {
+        setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !active.closest || !active.closest('#budget-rows')) {
+            pendingBudgetRerender = false;
+            renderBudget();
+          }
+        }, 60);
+      }
+    });
+
+    window.__weddingApp = {
+      getState: () => deepClone(state),
+      notifyToast: (msg) => showToast(msg),
+      applyRemotePatch: (patch, notifyMsg = '') => {
+        isApplyingRemoteState = true;
+        try {
+          if (patch.settings) {
+            state.settings = {
+              tables: Number(patch.settings.tables) || 55,
+              targetBudgetMil: Number(patch.settings.targetBudgetMil) || 0,
+              giftPerTableMil: Number(patch.settings.giftPerTableMil) || 0,
+              weddingDate: String(patch.settings.weddingDate || '2026-12-19'),
+            };
+          }
+          if (Array.isArray(patch.items)) {
+            state.items = patch.items;
+          }
+          if (Array.isArray(patch.checklist)) {
+            state.checklist = patch.checklist;
+          }
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          } catch {}
+
+          updateHeaderMeta();
+          renderOverview(false);
+
+          const activeEl = document.activeElement;
+          const editingBudgetRow = activeEl && activeEl.closest && activeEl.closest('#budget-rows');
+          if (patch.items || patch.settings) {
+            if (editingBudgetRow) {
+              pendingBudgetRerender = true;
+            } else {
+              renderBudget();
+            }
+          }
+          if (patch.checklist) {
+            renderChecklist();
+          }
+          if (notifyMsg) {
+            showToast(notifyMsg);
+          }
+        } finally {
+          isApplyingRemoteState = false;
+        }
+      },
+    };
+
     document.addEventListener('DOMContentLoaded', () => {
       renderAll();
       renderChatMessages();
     });
+  </script>
+
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signOut,
+      onAuthStateChanged,
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      getDoc,
+      getDocFromServer,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      collection,
+      query,
+      where,
+      getDocs,
+      serverTimestamp,
+    } from 'https://www.gstatic.com/firebasejs/11.6.0/firebase-firestore.js';
+
+    const PLAN_ID = 'damcuoi-quan-vy';
+    const BOOTSTRAP_OWNER_EMAIL = 'minhquantyt1108@gmail.com';
+    const PENDING_INVITE_KEY = 'wedding_pending_invite_v1';
+    const SAVED_INVITE_URL_KEY = 'wedding_saved_invite_url_v1';
+
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write',
+    };
+
+    let app = null;
+    let auth = null;
+    let db = null;
+    let currentUser = null;
+    let planOwnerUid = '';
+    let isOwner = false;
+    let isConnected = false;
+    let activeInviteUrl = '';
+    let activeTokenId = '';
+    let pushTimer = null;
+    let unsubs = [];
+
+    const lastSynced = {
+      settings: '',
+      items: '',
+      checklist: '',
+    };
+
+    function handleFirestoreError(error, operationType, path) {
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        authInfo: {
+          userId: auth?.currentUser?.uid ?? null,
+          email: auth?.currentUser?.email ?? null,
+          emailVerified: auth?.currentUser?.emailVerified ?? null,
+          isAnonymous: auth?.currentUser?.isAnonymous ?? null,
+          tenantId: auth?.currentUser?.tenantId ?? null,
+          providerInfo:
+            auth?.currentUser?.providerData?.map((provider) => ({
+              providerId: provider.providerId,
+              email: provider.email,
+            })) || [],
+        },
+        operationType,
+        path,
+      };
+      console.error('Firestore Error: ', JSON.stringify(errInfo));
+      throw new Error(JSON.stringify(errInfo));
+    }
+
+    function readInviteFromUrl() {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const token = (params.get('invite') || '').trim();
+        const owner = (params.get('o') || '').trim();
+        if (token && /^[a-zA-Z0-9_\-]+$/.test(token) && token.length >= 8) {
+          const inviteData = { token, ownerUid: owner };
+          sessionStorage.setItem(PENDING_INVITE_KEY, JSON.stringify(inviteData));
+          localStorage.setItem(SAVED_INVITE_URL_KEY, window.location.origin + window.location.pathname + `?invite=${encodeURIComponent(token)}${owner ? `&o=${encodeURIComponent(owner)}` : ''}`);
+          return inviteData;
+        }
+        const cached = sessionStorage.getItem(PENDING_INVITE_KEY);
+        if (cached) return JSON.parse(cached);
+      } catch {}
+      return null;
+    }
+
+    const initialInvite = readInviteFromUrl();
+
+    function setCloudUI({ dotClass, statusText, helperText, signedIn = false, userLabel = '', showCopyBtn = false, membersLabel = '', showRotate = false, errorMsg = '' }) {
+      const dot = document.getElementById('cloud-dot');
+      const status = document.getElementById('cloud-status-text');
+      const helper = document.getElementById('cloud-helper-text');
+      const outBox = document.getElementById('cloud-signed-out-actions');
+      const inBox = document.getElementById('cloud-signed-in-actions');
+      const uLabel = document.getElementById('cloud-user-label');
+      const copyBtn = document.getElementById('cloud-copy-invite-btn');
+      const mLabel = document.getElementById('cloud-members-label');
+      const rotBtn = document.getElementById('cloud-rotate-btn');
+      const errBox = document.getElementById('cloud-error-box');
+
+      if (dot) dot.className = `w-2 h-2 rounded-full ${dotClass}`;
+      if (status) status.textContent = statusText;
+      if (helper) helper.textContent = helperText;
+      if (outBox) outBox.classList.toggle('hidden', signedIn);
+      if (inBox) inBox.classList.toggle('hidden', !signedIn);
+      if (uLabel) uLabel.textContent = userLabel;
+      if (copyBtn) copyBtn.classList.toggle('hidden', !showCopyBtn);
+      if (mLabel) mLabel.textContent = membersLabel;
+      if (rotBtn) rotBtn.classList.toggle('hidden', !showRotate);
+      if (errBox) {
+        errBox.textContent = errorMsg;
+        errBox.classList.toggle('hidden', !errorMsg);
+      }
+    }
+
+    function clearSubscriptions() {
+      unsubs.forEach((fn) => {
+        try { fn(); } catch {}
+      });
+      unsubs = [];
+      isConnected = false;
+    }
+
+    function generateTokenId() {
+      const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+      const arr = new Uint8Array(18);
+      crypto.getRandomValues(arr);
+      let out = 'wd_';
+      for (let i = 0; i < arr.length; i++) {
+        out += chars[arr[i] % chars.length];
+      }
+      return out;
+    }
+
+    function clampNum(val, min, max, fallback) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return fallback;
+      return Math.min(max, Math.max(min, n));
+    }
+
+    function sanitizeSettings(s) {
+      return {
+        title: 'Đám Cưới Tụi Mình',
+        tables: clampNum(s?.tables, 1, 500, 55),
+        targetBudgetMil: clampNum(s?.targetBudgetMil, 0, 100000, 500),
+        giftPerTableMil: clampNum(s?.giftPerTableMil, 0, 1000, 5.5),
+        weddingDate: String(s?.weddingDate || '2026-12-19').slice(0, 32),
+      };
+    }
+
+    function sanitizeItems(items) {
+      return (Array.isArray(items) ? items : []).slice(0, 300).map((item, idx) => ({
+        id: String(item?.id || `i${idx}`).slice(0, 64),
+        category: String(item?.category || 'Khác').slice(0, 80),
+        name: String(item?.name || 'Hạng mục').slice(0, 300),
+        unit: String(item?.unit || 'gói').slice(0, 40),
+        qty: clampNum(item?.qty, 0, 1000000, 0),
+        unitPrice: clampNum(item?.unitPrice, 0, 10000000000, 0),
+        actual: clampNum(item?.actual, 0, 10000000000, 0),
+        perTable: Boolean(item?.perTable),
+        note: String(item?.note || '').slice(0, 500),
+      }));
+    }
+
+    function sanitizeChecklist(tasks) {
+      return (Array.isArray(tasks) ? tasks : []).slice(0, 300).map((t, idx) => ({
+        id: String(t?.id || `c${idx}`).slice(0, 64),
+        phase: String(t?.phase || 'Trước 1 tháng').slice(0, 60),
+        title: String(t?.title || 'Đầu việc').slice(0, 300),
+        owner: String(t?.owner || 'Anh Quân & Chị Vy').slice(0, 100),
+        done: Boolean(t?.done),
+      }));
+    }
+
+    async function ensureOwnerToken(user) {
+      const tokensColPath = `plans/${PLAN_ID}/shareTokens`;
+      try {
+        const q = query(collection(db, 'plans', PLAN_ID, 'shareTokens'), where('planOwnerUid', '==', planOwnerUid));
+        const snap = await getDocs(q);
+        let foundActive = '';
+        snap.forEach((docSnap) => {
+          const d = docSnap.data();
+          if (d?.active && d?.token) {
+            foundActive = d.token;
+          }
+        });
+        if (!foundActive) {
+          foundActive = generateTokenId();
+          const tokPath = `plans/${PLAN_ID}/shareTokens/${foundActive}`;
+          try {
+            await setDoc(doc(db, 'plans', PLAN_ID, 'shareTokens', foundActive), {
+              token: foundActive,
+              planOwnerUid,
+              role: 'editor',
+              active: true,
+              createdByUid: user.uid,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } catch (err) {
+            handleFirestoreError(err, OperationType.CREATE, tokPath);
+          }
+        }
+        activeTokenId = foundActive;
+        activeInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(foundActive)}&o=${encodeURIComponent(planOwnerUid)}`;
+        localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
+      } catch (err) {
+        handleFirestoreError(err, OperationType.LIST, tokensColPath);
+      }
+    }
+
+    async function bootstrapOwnerPlan(user) {
+      const localState = window.__weddingApp.getState();
+      const s = sanitizeSettings(localState.settings);
+      const cleanItems = sanitizeItems(localState.items);
+      const cleanTasks = sanitizeChecklist(localState.checklist);
+      const email = String(user.email || '').slice(0, 160);
+
+      planOwnerUid = user.uid;
+      const planPath = `plans/${PLAN_ID}`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID), {
+          ...s,
+          ownerUid: user.uid,
+          ownerEmail: email,
+          updatedByUid: user.uid,
+          updatedByEmail: email,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, planPath);
+      }
+
+      const budgetPath = `plans/${PLAN_ID}/boards/budget`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID, 'boards', 'budget'), {
+          boardType: 'budget',
+          items: cleanItems,
+          updatedByUid: user.uid,
+          updatedByEmail: email,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, budgetPath);
+      }
+
+      const checklistPath = `plans/${PLAN_ID}/boards/checklist`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID, 'boards', 'checklist'), {
+          boardType: 'checklist',
+          checklist: cleanTasks,
+          updatedByUid: user.uid,
+          updatedByEmail: email,
+          updatedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, checklistPath);
+      }
+
+      const memberPath = `plans/${PLAN_ID}/members/${user.uid}`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid), {
+          uid: user.uid,
+          planOwnerUid: user.uid,
+          role: 'owner',
+          displayName: String(user.displayName || 'Anh Quân').slice(0, 120),
+          tokenUsed: '',
+          joinedAt: serverTimestamp(),
+        });
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, memberPath);
+      }
+
+      lastSynced.settings = JSON.stringify({
+        tables: s.tables,
+        targetBudgetMil: s.targetBudgetMil,
+        giftPerTableMil: s.giftPerTableMil,
+        weddingDate: s.weddingDate,
+      });
+      lastSynced.items = JSON.stringify(cleanItems);
+      lastSynced.checklist = JSON.stringify(cleanTasks);
+    }
+
+    async function joinPlanWithInvite(user, invite) {
+      if (!invite?.token || !invite?.ownerUid) return false;
+      const memberPath = `plans/${PLAN_ID}/members/${user.uid}`;
+      try {
+        await setDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid), {
+          uid: user.uid,
+          planOwnerUid: invite.ownerUid,
+          role: 'editor',
+          displayName: String(user.displayName || user.email || 'Thành viên').slice(0, 120),
+          tokenUsed: invite.token,
+          joinedAt: serverTimestamp(),
+        });
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.CREATE, memberPath);
+      }
+      return false;
+    }
+
+    function startRealtimeListeners(user) {
+      const planPath = `plans/${PLAN_ID}`;
+      let firstPlanLoad = true;
+      let firstBudgetLoad = true;
+      let firstChecklistLoad = true;
+
+      const u1 = onSnapshot(
+        doc(db, 'plans', PLAN_ID),
+        (snap) => {
+          if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+          const d = snap.data();
+          const nextSettings = {
+            tables: Number(d.tables) || 55,
+            targetBudgetMil: Number(d.targetBudgetMil) || 0,
+            giftPerTableMil: Number(d.giftPerTableMil) || 0,
+            weddingDate: String(d.weddingDate || '2026-12-19'),
+          };
+          const serialized = JSON.stringify(nextSettings);
+          if (serialized === lastSynced.settings) {
+            firstPlanLoad = false;
+            return;
+          }
+          lastSynced.settings = serialized;
+          const fromOther = d.updatedByUid && d.updatedByUid !== user.uid;
+          window.__weddingApp.applyRemotePatch(
+            { settings: nextSettings },
+            !firstPlanLoad && fromOther ? 'Đã cập nhật quy mô tiệc từ người cùng kế hoạch' : ''
+          );
+          firstPlanLoad = false;
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.GET, planPath);
+        }
+      );
+
+      const budgetPath = `plans/${PLAN_ID}/boards/budget`;
+      const u2 = onSnapshot(
+        doc(db, 'plans', PLAN_ID, 'boards', 'budget'),
+        (snap) => {
+          if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+          const d = snap.data();
+          const nextItems = Array.isArray(d.items) ? d.items : [];
+          const serialized = JSON.stringify(nextItems);
+          if (serialized === lastSynced.items) {
+            firstBudgetLoad = false;
+            return;
+          }
+          lastSynced.items = serialized;
+          const fromOther = d.updatedByUid && d.updatedByUid !== user.uid;
+          window.__weddingApp.applyRemotePatch(
+            { items: nextItems },
+            !firstBudgetLoad && fromOther ? 'Đã đồng bộ dự toán mới nhất' : ''
+          );
+          firstBudgetLoad = false;
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.GET, budgetPath);
+        }
+      );
+
+      const checklistPath = `plans/${PLAN_ID}/boards/checklist`;
+      const u3 = onSnapshot(
+        doc(db, 'plans', PLAN_ID, 'boards', 'checklist'),
+        (snap) => {
+          if (!snap.exists() || snap.metadata.hasPendingWrites) return;
+          const d = snap.data();
+          const nextTasks = Array.isArray(d.checklist) ? d.checklist : [];
+          const serialized = JSON.stringify(nextTasks);
+          if (serialized === lastSynced.checklist) {
+            firstChecklistLoad = false;
+            return;
+          }
+          lastSynced.checklist = serialized;
+          const fromOther = d.updatedByUid && d.updatedByUid !== user.uid;
+          window.__weddingApp.applyRemotePatch(
+            { checklist: nextTasks },
+            !firstChecklistLoad && fromOther ? 'Đã đồng bộ checklist mới nhất' : ''
+          );
+          firstChecklistLoad = false;
+        },
+        (error) => {
+          handleFirestoreError(error, OperationType.GET, checklistPath);
+        }
+      );
+
+      unsubs.push(u1, u2, u3);
+
+      if (isOwner && planOwnerUid) {
+        const membersPath = `plans/${PLAN_ID}/members`;
+        const qMembers = query(collection(db, 'plans', PLAN_ID, 'members'), where('planOwnerUid', '==', planOwnerUid));
+        const u4 = onSnapshot(
+          qMembers,
+          (snap) => {
+            const count = snap.size || 1;
+            const mLabel = document.getElementById('cloud-members-label');
+            if (mLabel) mLabel.textContent = `${count} người đang đồng bộ`;
+          },
+          (error) => {
+            handleFirestoreError(error, OperationType.LIST, membersPath);
+          }
+        );
+        unsubs.push(u4);
+      }
+    }
+
+    async function pushStateToCloud(stateObj) {
+      if (!db || !currentUser || !isConnected) return;
+      const email = String(currentUser.email || '').slice(0, 160);
+
+      const cleanS = sanitizeSettings(stateObj.settings);
+      const settingsComparable = JSON.stringify({
+        tables: cleanS.tables,
+        targetBudgetMil: cleanS.targetBudgetMil,
+        giftPerTableMil: cleanS.giftPerTableMil,
+        weddingDate: cleanS.weddingDate,
+      });
+
+      if (settingsComparable !== lastSynced.settings) {
+        lastSynced.settings = settingsComparable;
+        const planPath = `plans/${PLAN_ID}`;
+        try {
+          await updateDoc(doc(db, 'plans', PLAN_ID), {
+            ...cleanS,
+            updatedByUid: currentUser.uid,
+            updatedByEmail: email,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, planPath);
+        }
+      }
+
+      const cleanItems = sanitizeItems(stateObj.items);
+      const itemsComparable = JSON.stringify(cleanItems);
+      if (itemsComparable !== lastSynced.items) {
+        lastSynced.items = itemsComparable;
+        const budgetPath = `plans/${PLAN_ID}/boards/budget`;
+        try {
+          await updateDoc(doc(db, 'plans', PLAN_ID, 'boards', 'budget'), {
+            items: cleanItems,
+            updatedByUid: currentUser.uid,
+            updatedByEmail: email,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, budgetPath);
+        }
+      }
+
+      const cleanTasks = sanitizeChecklist(stateObj.checklist);
+      const tasksComparable = JSON.stringify(cleanTasks);
+      if (tasksComparable !== lastSynced.checklist) {
+        lastSynced.checklist = tasksComparable;
+        const checklistPath = `plans/${PLAN_ID}/boards/checklist`;
+        try {
+          await updateDoc(doc(db, 'plans', PLAN_ID, 'boards', 'checklist'), {
+            checklist: cleanTasks,
+            updatedByUid: currentUser.uid,
+            updatedByEmail: email,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (err) {
+          handleFirestoreError(err, OperationType.UPDATE, checklistPath);
+        }
+      }
+    }
+
+    async function initFirebase() {
+      let firebaseConfig = null;
+      try {
+        const resp = await fetch('./firebase-applet-config.json');
+        if (!resp.ok) throw new Error('Không tìm thấy firebase-applet-config.json');
+        firebaseConfig = await resp.json();
+      } catch (err) {
+        setCloudUI({
+          dotClass: 'bg-stone-300',
+          statusText: 'Lưu trên máy',
+          helperText: 'Không tải được cấu hình đồng bộ đám mây.',
+          signedIn: false,
+        });
+        return;
+      }
+
+      app = initializeApp(firebaseConfig);
+      db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
+      auth = getAuth(app);
+
+      async function testConnection() {
+        try {
+          await getDocFromServer(doc(db, 'test', 'connection'));
+        } catch (error) {
+          if (error instanceof Error && error.message.includes('the client is offline')) {
+            console.error('Please check your Firebase configuration.');
+          }
+        }
+      }
+      testConnection();
+
+      onAuthStateChanged(auth, async (user) => {
+        clearSubscriptions();
+        currentUser = user;
+
+        if (!user) {
+          const invitePending = readInviteFromUrl();
+          setCloudUI({
+            dotClass: invitePending ? 'bg-amber-500 animate-pulse' : 'bg-stone-300',
+            statusText: invitePending ? 'Chờ đăng nhập' : 'Lưu trên máy',
+            helperText: invitePending
+              ? 'Bạn đang mở link mời cùng chỉnh sửa. Đăng nhập Google để tải và đồng bộ dữ liệu mới nhất nhé!'
+              : 'Đăng nhập Google để đồng bộ trực tiếp giữa anh Quân, chị Vy và người được chia sẻ.',
+            signedIn: false,
+          });
+          return;
+        }
+
+        const userEmail = (user.email || '').toLowerCase();
+        const isBootstrapEmail = userEmail === BOOTSTRAP_OWNER_EMAIL;
+        setCloudUI({
+          dotClass: 'bg-amber-500 animate-pulse',
+          statusText: 'Đang kết nối...',
+          helperText: 'Đang đồng bộ dữ liệu đám mây cho anh Quân & chị Vy...',
+          signedIn: true,
+          userLabel: `${user.displayName || user.email}`,
+        });
+
+        try {
+          const planPath = `plans/${PLAN_ID}`;
+          let planSnap = null;
+          let needsJoin = false;
+
+          try {
+            planSnap = await getDoc(doc(db, 'plans', PLAN_ID));
+          } catch (err) {
+            const msg = err?.message || '';
+            if (msg.includes('permission') || err?.code === 'permission-denied') {
+              needsJoin = true;
+            } else {
+              handleFirestoreError(err, OperationType.GET, planPath);
+            }
+          }
+
+          if (needsJoin) {
+            const pending = readInviteFromUrl();
+            if (pending && pending.token && pending.ownerUid) {
+              await joinPlanWithInvite(user, pending);
+              try {
+                planSnap = await getDoc(doc(db, 'plans', PLAN_ID));
+              } catch (err) {
+                handleFirestoreError(err, OperationType.GET, planPath);
+              }
+            } else {
+              throw new Error('PERMISSION_NO_INVITE');
+            }
+          }
+
+          if (!planSnap || !planSnap.exists()) {
+            if (isBootstrapEmail) {
+              isOwner = true;
+              await bootstrapOwnerPlan(user);
+            } else {
+              throw new Error('PLAN_NOT_INITIALIZED');
+            }
+          } else {
+            const pData = planSnap.data();
+            planOwnerUid = pData.ownerUid;
+            isOwner = isBootstrapEmail || pData.ownerUid === user.uid;
+
+            // Ensure owner member doc exists if owner switched UID or cleaned
+            if (isOwner) {
+              try {
+                const memSnap = await getDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid));
+                if (!memSnap.exists()) {
+                  await setDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid), {
+                    uid: user.uid,
+                    planOwnerUid,
+                    role: 'owner',
+                    displayName: String(user.displayName || 'Anh Quân').slice(0, 120),
+                    tokenUsed: '',
+                    joinedAt: serverTimestamp(),
+                  });
+                }
+              } catch {}
+            }
+          }
+
+          if (isOwner) {
+            await ensureOwnerToken(user);
+          } else {
+            activeInviteUrl = localStorage.getItem(SAVED_INVITE_URL_KEY) || '';
+          }
+
+          isConnected = true;
+          startRealtimeListeners(user);
+
+          // Also force immediate read of initial docs so first load syncs right away
+          try {
+            const [pSnap, bSnap, cSnap] = await Promise.all([
+              getDoc(doc(db, 'plans', PLAN_ID)),
+              getDoc(doc(db, 'plans', PLAN_ID, 'boards', 'budget')),
+              getDoc(doc(db, 'plans', PLAN_ID, 'boards', 'checklist')),
+            ]);
+            const patch = {};
+            if (pSnap.exists()) {
+              const d = pSnap.data();
+              patch.settings = {
+                tables: Number(d.tables) || 55,
+                targetBudgetMil: Number(d.targetBudgetMil) || 0,
+                giftPerTableMil: Number(d.giftPerTableMil) || 0,
+                weddingDate: String(d.weddingDate || '2026-12-19'),
+              };
+              lastSynced.settings = JSON.stringify(patch.settings);
+            }
+            if (bSnap.exists()) {
+              patch.items = Array.isArray(bSnap.data().items) ? bSnap.data().items : [];
+              lastSynced.items = JSON.stringify(patch.items);
+            }
+            if (cSnap.exists()) {
+              patch.checklist = Array.isArray(cSnap.data().checklist) ? cSnap.data().checklist : [];
+              lastSynced.checklist = JSON.stringify(patch.checklist);
+            }
+            if (patch.settings || patch.items || patch.checklist) {
+              window.__weddingApp.applyRemotePatch(patch, '');
+            }
+          } catch (err) {
+            handleFirestoreError(err, OperationType.GET, `plans/${PLAN_ID}/boards`);
+          }
+
+          setCloudUI({
+            dotClass: 'bg-emerald-500',
+            statusText: 'Đang đồng bộ',
+            helperText: isOwner
+              ? 'Mọi chỉnh sửa được lưu đám mây và cập nhật tức thì cho người được mời.'
+              : 'Đã kết nối kế hoạch chung ♥ Mọi thay đổi của bạn sẽ đồng bộ ngay với anh Quân & chị Vy.',
+            signedIn: true,
+            userLabel: `${user.displayName || user.email}`,
+            showCopyBtn: Boolean(activeInviteUrl),
+            membersLabel: isOwner ? '1 người đang đồng bộ' : 'Cộng tác viên',
+            showRotate: isOwner,
+          });
+        } catch (err) {
+          const msg = err?.message || '';
+          let friendly = 'Chưa thể kết nối đồng bộ lúc này.';
+          if (msg === 'PERMISSION_NO_INVITE' || msg.includes('Missing or insufficient permissions')) {
+            friendly = 'Tài khoản này chưa có quyền truy cập kế hoạch riêng. Hãy mở bằng "Link mời cùng sửa" do Anh Quân chia sẻ.';
+          } else if (msg === 'PLAN_NOT_INITIALIZED') {
+            friendly = 'Kế hoạch đám mây chưa được Anh Quân khởi tạo. Anh Quân hãy đăng nhập Google trước nhé.';
+          }
+          setCloudUI({
+            dotClass: 'bg-rose-500',
+            statusText: 'Chưa có quyền',
+            helperText: 'Bạn vẫn có thể xem bản lưu cục bộ trên máy.',
+            signedIn: true,
+            userLabel: `${user.displayName || user.email}`,
+            showCopyBtn: false,
+            membersLabel: '',
+            showRotate: false,
+            errorMsg: friendly,
+          });
+        }
+      });
+    }
+
+    window.WeddingCloudSync = {
+      signIn: async () => {
+        if (!auth) return;
+        const provider = new GoogleAuthProvider();
+        try {
+          await signInWithPopup(auth, provider);
+        } catch (err) {
+          console.error('Google Sign-In failed:', err);
+          setCloudUI({
+            dotClass: 'bg-rose-500',
+            statusText: 'Lỗi đăng nhập',
+            helperText: 'Không mở được cửa sổ đăng nhập Google. Vui lòng cho phép popup và thử lại.',
+            signedIn: false,
+            errorMsg: err?.message || 'Đăng nhập thất bại.',
+          });
+        }
+      },
+      signOut: async () => {
+        if (!auth) return;
+        clearSubscriptions();
+        await signOut(auth);
+      },
+      schedulePush: (stateObj, delayMs = 300) => {
+        if (!isConnected || !currentUser) return;
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(() => {
+          pushStateToCloud(stateObj).catch((err) => {
+            console.error('Sync push failed:', err);
+          });
+        }, delayMs);
+      },
+      copyInviteLink: async () => {
+        const url = activeInviteUrl || localStorage.getItem(SAVED_INVITE_URL_KEY) || '';
+        if (!url) {
+          window.__weddingApp?.notifyToast('Chưa có link mời, hãy thử tải lại trang');
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          window.__weddingApp?.notifyToast('Đã sao chép link mời đồng bộ trực tiếp ♥');
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            window.__weddingApp?.notifyToast('Đã sao chép link mời đồng bộ trực tiếp ♥');
+          } catch {
+            window.__weddingApp?.notifyToast('Không thể tự copy, hãy kiểm tra quyền trình duyệt');
+          }
+          document.body.removeChild(ta);
+        }
+      },
+      rotateInviteLink: async () => {
+        if (!isOwner || !currentUser || !db) return;
+        try {
+          if (activeTokenId) {
+            const oldTokPath = `plans/${PLAN_ID}/shareTokens/${activeTokenId}`;
+            try {
+              await updateDoc(doc(db, 'plans', PLAN_ID, 'shareTokens', activeTokenId), {
+                active: false,
+                updatedAt: serverTimestamp(),
+              });
+            } catch (err) {
+              handleFirestoreError(err, OperationType.UPDATE, oldTokPath);
+            }
+          }
+          const nextTok = generateTokenId();
+          const newTokPath = `plans/${PLAN_ID}/shareTokens/${nextTok}`;
+          try {
+            await setDoc(doc(db, 'plans', PLAN_ID, 'shareTokens', nextTok), {
+              token: nextTok,
+              planOwnerUid,
+              role: 'editor',
+              active: true,
+              createdByUid: currentUser.uid,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+          } catch (err) {
+            handleFirestoreError(err, OperationType.CREATE, newTokPath);
+          }
+          activeTokenId = nextTok;
+          activeInviteUrl = `${window.location.origin}${window.location.pathname}?invite=${encodeURIComponent(nextTok)}&o=${encodeURIComponent(planOwnerUid)}`;
+          localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
+          await navigator.clipboard.writeText(activeInviteUrl).catch(() => {});
+          window.__weddingApp?.notifyToast('Đã tạo & sao chép link mời mới');
+        } catch (err) {
+          console.error('Rotate token failed:', err);
+          window.__weddingApp?.notifyToast('Không thể đổi link mời lúc này');
+        }
+      },
+    };
+
+    initFirebase();
   </script>
 </body>
 </html>
