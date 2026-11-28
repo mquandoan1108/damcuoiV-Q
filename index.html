@@ -3,18 +3,104 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Wedding Planner Pro — Phú Nhuận • 55 Bàn • 500tr</title>
+  <title>Đám Cưới Tụi Mình</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap');
+    @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&family=Source+Sans+3:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
     body {
-      font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: 'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif;
       background-color: #faf7f2;
       color: #292524;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    h1, h2, h3, .font-elegant {
+      font-family: 'Playfair Display', Georgia, serif;
+      letter-spacing: -0.01em;
+    }
+    .bg-white.rounded-2xl {
+      transition: background-color 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                  box-shadow 180ms cubic-bezier(0.25, 0.46, 0.45, 0.94),
+                  border-color 180ms ease;
+    }
+    .bg-white.rounded-2xl:hover {
+      background-color: #ffffff;
+      border-color: rgba(214, 211, 209, 0.95);
+      box-shadow: 0 6px 18px -6px rgba(41, 37, 36, 0.08), 0 1px 3px rgba(41, 37, 36, 0.04);
+    }
+    input:not([type="checkbox"]):not([type="file"]),
+    textarea,
+    select {
+      transition: background-color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
+    }
+    input:not([type="checkbox"]):not([type="file"]):hover,
+    textarea:hover,
+    select:hover {
+      background-color: #fffdfa !important;
+    }
+    input:not([type="checkbox"]):not([type="file"]):focus,
+    textarea:focus,
+    select:focus {
+      background-color: #ffffff !important;
+      box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14), 0 1px 2px rgba(0, 0, 0, 0.04);
+    }
+    select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      background-color: #fdfbf7;
+      border-color: #d6ccc2;
+      color: #292524;
+      font-weight: 500;
+      cursor: pointer;
+      padding-right: 2.35rem !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%2378350f' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.7rem center;
+      background-size: 1rem 1rem;
+    }
+    select:hover {
+      border-color: rgba(180, 83, 9, 0.45);
+      background-color: #fffdfa !important;
+    }
+    select:focus {
+      border-color: #b45309;
+      outline: none;
+    }
+    select option {
+      background-color: #fffdfa;
+      color: #292524;
+    }
+    tbody tr,
+    #checklist-groups .divide-y > div {
+      transition: background-color 150ms ease;
+    }
+    tbody tr:hover,
+    #checklist-groups .divide-y > div:hover {
+      background-color: rgba(255, 251, 243, 0.85) !important;
     }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .custom-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: #d6d3d1 #f5f5f4;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f5f5f4;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #d6d3d1;
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: #a8a29e;
+    }
     input[type="number"]::-webkit-inner-spin-button,
     input[type="number"]::-webkit-outer-spin-button {
       opacity: 0.7;
@@ -27,87 +113,75 @@
     <span id="toast-text">Đã lưu thay đổi tự động</span>
   </div>
 
-  <header class="lg:hidden sticky top-0 z-30 bg-[#faf7f2]/95 backdrop-blur border-b border-stone-200 px-4 py-3">
-    <div class="flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="text-[11px] uppercase tracking-wider font-semibold text-amber-800">Wedding Planner</div>
-        <h1 class="text-base font-bold text-stone-900 leading-tight truncate">Cưới Phú Nhuận • 500tr</h1>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button onclick="copyShareLink()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-amber-100 text-amber-900 border border-amber-300 active:scale-95 whitespace-nowrap">
-          Copy Link
-        </button>
-        <button onclick="exportCSV()" class="px-2.5 py-1.5 rounded-lg text-xs font-medium bg-stone-900 text-white active:scale-95 whitespace-nowrap">
-          CSV
-        </button>
-      </div>
-    </div>
-    <nav class="grid grid-cols-3 gap-1.5 mt-3 bg-stone-200/70 p-1 rounded-xl">
-      <button id="m-tab-overview" onclick="switchTab('overview')" class="py-1.5 rounded-lg text-xs font-semibold transition bg-white text-stone-900 shadow-sm">
-        Tổng Quan
-      </button>
-      <button id="m-tab-budget" onclick="switchTab('budget')" class="py-1.5 rounded-lg text-xs font-semibold transition text-stone-600">
-        Dự Toán & SL
-      </button>
-      <button id="m-tab-checklist" onclick="switchTab('checklist')" class="py-1.5 rounded-lg text-xs font-semibold transition text-stone-600">
-        Checklist
-      </button>
-    </nav>
-  </header>
-
-  <div class="flex-1 flex max-w-[1440px] w-full mx-auto">
-    <aside class="hidden lg:flex lg:w-72 lg:shrink-0 lg:flex-col lg:justify-between lg:border-r lg:border-stone-200 lg:bg-[#f5efe6]/70 lg:p-6 lg:sticky lg:top-0 lg:h-screen">
+  <div class="flex-1 flex flex-col lg:flex-row max-w-[1440px] w-full mx-auto">
+    <aside class="flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-stone-200 bg-[#f5efe6]/75 p-4 sm:p-5 lg:w-72 lg:shrink-0 lg:p-6 lg:sticky lg:top-0 lg:h-screen">
       <div>
-        <div class="flex items-center gap-2.5 mb-1">
+        <div class="flex items-center gap-2.5 mb-1 rounded-xl p-1.5 -m-1.5 transition-colors hover:bg-white/60">
           <span class="w-8 h-8 rounded-xl bg-amber-800 text-amber-50 flex items-center justify-center font-bold text-sm shrink-0">♥</span>
-          <span class="text-xs font-bold tracking-widest uppercase text-amber-900">Wedding Planner</span>
+          <div class="min-w-0">
+            <div class="text-xs font-bold tracking-widest uppercase text-amber-900">Wedding Planner</div>
+            <div class="text-[11px] text-stone-600 italic leading-snug mt-0.5">Cho phép anh được lên kế hoạch cưới em <span class="text-rose-500 not-italic">♥</span></div>
+          </div>
         </div>
-        <h1 class="text-xl font-bold text-stone-900 mt-2">Kế Hoạch Cưới</h1>
-        <p class="text-sm text-stone-600 font-medium">Phú Nhuận & Lân Cận • TP.HCM</p>
-        <p id="sidebar-subtitle" class="text-xs text-stone-500 mt-1">Quy mô 55 bàn • Ngân sách 500tr</p>
+        <div class="mt-2.5 rounded-xl px-2 py-1.5 -mx-2 transition-colors hover:bg-white/60">
+          <h1 class="font-elegant text-2xl font-semibold tracking-tight text-stone-900">Kế Hoạch Cưới</h1>
+          <p id="sidebar-subtitle" class="text-xs text-stone-600 font-medium mt-0.5">55 bàn • 535.6tr / 500tr</p>
+        </div>
 
-        <nav class="mt-7 space-y-1.5">
-          <button id="d-tab-overview" onclick="switchTab('overview')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition text-left">
-            <span class="shrink-0">📊</span>
+        <nav class="mt-4 lg:mt-6 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-1 gap-1.5 lg:gap-0 lg:space-y-1.5">
+          <button id="d-tab-overview" onclick="switchTab('overview')" class="w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition active:scale-[0.985] text-left">
+            <span class="shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 3v18h18" />
+                <path d="M18 17V9" />
+                <path d="M13 17V5" />
+                <path d="M8 17v-3" />
+              </svg>
+            </span>
             <span class="truncate">Tổng Quan & Biểu Đồ</span>
           </button>
-          <button id="d-tab-budget" onclick="switchTab('budget')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-200/60 transition text-left">
-            <span class="shrink-0">🧮</span>
+          <button id="d-tab-budget" onclick="switchTab('budget')" class="w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 hover:bg-white/80 hover:shadow-xs active:scale-[0.985] transition text-left">
+            <span class="shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="2" />
+                <line x1="8" y1="6" x2="16" y2="6" />
+                <line x1="8" y1="10" x2="8.01" y2="10" />
+                <line x1="12" y1="10" x2="12.01" y2="10" />
+                <line x1="16" y1="10" x2="16.01" y2="10" />
+                <line x1="8" y1="14" x2="8.01" y2="14" />
+                <line x1="12" y1="14" x2="12.01" y2="14" />
+                <line x1="16" y1="14" x2="16.01" y2="14" />
+                <line x1="8" y1="18" x2="12" y2="18" />
+                <line x1="16" y1="18" x2="16.01" y2="18" />
+              </svg>
+            </span>
             <span class="truncate">Dự Toán & Định Lượng</span>
           </button>
-          <button id="d-tab-checklist" onclick="switchTab('checklist')" class="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-200/60 transition text-left">
-            <span class="shrink-0">✅</span>
+          <button id="d-tab-checklist" onclick="switchTab('checklist')" class="w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 hover:bg-white/80 hover:shadow-xs active:scale-[0.985] transition text-left">
+            <span class="shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9 11l3 3L22 4" />
+                <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+              </svg>
+            </span>
             <span class="truncate">Checklist Tiến Độ</span>
           </button>
-        </nav>
-
-        <div class="mt-7 p-3.5 rounded-2xl bg-white/80 border border-stone-200/80 space-y-2.5">
-          <div class="text-xs font-semibold text-stone-800">Lưu trữ & Đồng bộ</div>
-          <p class="text-[11px] text-stone-500 leading-relaxed">
-            Tự động lưu vào trình duyệt và đồng bộ lên địa chỉ trang (<code class="text-stone-700">#data=</code>). Có thể copy link hoặc xuất file để mở sang máy khác.
-          </p>
-          <button onclick="copyShareLink()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-300 transition whitespace-nowrap">
-            🔗 Sao chép Link mang dữ liệu
+          <button id="d-tab-chat" onclick="switchTab('chat')" class="w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 hover:bg-white/80 hover:shadow-xs active:scale-[0.985] transition text-left">
+            <span class="shrink-0">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+              </svg>
+            </span>
+            <span class="leading-snug">Trợ lý đám cưới của anh Quân và chị Vy</span>
           </button>
-        </div>
+        </nav>
       </div>
 
-      <div class="space-y-2 pt-4 border-t border-stone-200">
-        <button onclick="exportCSV()" class="w-full py-2 px-3 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 transition whitespace-nowrap">
+      <div class="mt-4 pt-3 lg:mt-0 lg:pt-4 border-t border-stone-200 flex items-center justify-between gap-3 lg:block lg:space-y-2.5">
+        <button onclick="exportCSV()" class="px-3.5 lg:w-full py-2 rounded-xl text-xs font-semibold bg-white hover:bg-[#fffdfa] hover:shadow-sm active:scale-[0.985] text-stone-800 border border-stone-300/90 transition whitespace-nowrap">
           ↓ Xuất Excel / CSV
         </button>
-        <div class="grid grid-cols-2 gap-2">
-          <button onclick="backupJSON()" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 transition whitespace-nowrap">
-            ↓ Lưu JSON
-          </button>
-          <label class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 transition whitespace-nowrap text-center cursor-pointer">
-            ↑ Khôi phục
-            <input type="file" accept=".json,application/json" onchange="restoreJSON(event)" class="hidden" />
-          </label>
-        </div>
-        <button onclick="openResetModal()" class="w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-stone-500 hover:text-rose-700 hover:bg-rose-50 transition">
-          ↺ Khôi phục dữ liệu mẫu
-        </button>
+        <p class="text-[11px] text-stone-500 lg:text-center font-medium rounded-lg px-2 py-1 transition-colors hover:bg-white/60">Developed by Chồng em <span class="text-rose-500">♥</span></p>
       </div>
     </aside>
 
@@ -115,20 +189,9 @@
       <!-- Overview Tab -->
       <section id="view-overview" class="space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div>
-            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
-              TP.HCM • Phú Nhuận & Lân Cận
-            </span>
-            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900 mt-2">Tổng Quan Ngân Sách Cưới</h2>
+          <div class="rounded-2xl px-3 py-2 -mx-3 -my-2 transition-colors hover:bg-white/75">
+            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900">Tổng Quan Ngân Sách Cưới</h2>
             <p class="text-sm text-stone-600 mt-1">Theo dõi dự toán, định lượng theo số bàn, thực chi và tiến độ chuẩn bị.</p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2 lg:hidden">
-            <button onclick="backupJSON()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone-300 text-stone-700">Lưu JSON</button>
-            <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone-300 text-stone-700 cursor-pointer">
-              Khôi phục
-              <input type="file" accept=".json,application/json" onchange="restoreJSON(event)" class="hidden" />
-            </label>
-            <button onclick="openResetModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200">Mẫu gốc</button>
           </div>
         </div>
 
@@ -267,7 +330,7 @@
             </div>
             <div>
               <label class="block text-xs font-medium text-stone-600 mb-1">Nhóm</label>
-              <select id="new-category" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-600">
+              <select id="new-category" class="w-full px-3 py-2 rounded-xl border border-stone-300/90 text-sm bg-[#fdfbf7] text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600">
                 <option value="Tiệc Cưới & Nhà Hàng">Tiệc Cưới & Nhà Hàng</option>
                 <option value="Lễ Gia Tiên & Sính Lễ">Lễ Gia Tiên & Sính Lễ</option>
                 <option value="Trang Phục & Làm Đẹp">Trang Phục & Làm Đẹp</option>
@@ -301,25 +364,25 @@
         </div>
 
         <!-- Filter Bar -->
-        <div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
-          <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-          <input id="budget-search" type="text" oninput="renderBudget()" placeholder="Tìm hạng mục..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+        <div class="flex flex-col lg:flex-row lg:items-center gap-3 justify-between">
+          <div id="category-filters" class="flex-1 min-w-0 flex items-center gap-2 overflow-x-auto custom-scrollbar pb-2"></div>
+          <input id="budget-search" type="text" oninput="renderBudget()" placeholder="Tìm hạng mục..." class="w-full lg:w-64 shrink-0 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
         </div>
 
         <!-- Budget Table -->
         <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
-          <div class="overflow-x-auto">
-            <table class="w-full text-sm text-left min-w-[820px]">
+          <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full text-sm text-left min-w-[960px]">
               <thead class="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
                 <tr>
-                  <th class="px-4 py-3 font-semibold">Hạng mục & Ghi chú</th>
-                  <th class="px-3 py-3 font-semibold text-center">Theo bàn</th>
-                  <th class="px-3 py-3 font-semibold text-right">SL</th>
-                  <th class="px-3 py-3 font-semibold">ĐVT</th>
-                  <th class="px-3 py-3 font-semibold text-right">Đơn giá (VNĐ)</th>
-                  <th class="px-3 py-3 font-semibold text-right">Dự toán</th>
-                  <th class="px-3 py-3 font-semibold text-right">Thực chi / Cọc</th>
-                  <th class="px-3 py-3 font-semibold text-center">Xóa</th>
+                  <th class="px-4 py-3 font-semibold min-w-[290px]">Hạng mục & Ghi chú</th>
+                  <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Theo bàn</th>
+                  <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">SL</th>
+                  <th class="px-3 py-3 font-semibold whitespace-nowrap">ĐVT</th>
+                  <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Đơn giá (VNĐ)</th>
+                  <th class="px-3 py-3 font-semibold text-right whitespace-nowrap min-w-[125px]">Dự toán</th>
+                  <th class="px-3 py-3 font-semibold text-right whitespace-nowrap">Thực chi / Cọc</th>
+                  <th class="px-3 py-3 font-semibold text-center whitespace-nowrap">Xóa</th>
                 </tr>
               </thead>
               <tbody id="budget-rows" class="divide-y divide-stone-100"></tbody>
@@ -361,13 +424,22 @@
         <!-- Add Checklist Item -->
         <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
           <input id="new-task-title" type="text" placeholder="Thêm đầu việc mới (ví dụ: Đặt bánh kem 3 tầng)..." class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
-          <select id="new-task-phase" class="px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-600">
+          <select id="new-task-phase" class="px-3 py-2 rounded-xl border border-stone-300/90 text-sm bg-[#fdfbf7] text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600">
             <option value="Trước 6 tháng">Trước 6 tháng</option>
             <option value="Trước 3 tháng">Trước 3 tháng</option>
             <option value="Trước 1 tháng">Trước 1 tháng</option>
             <option value="Tuần cưới">Tuần cưới</option>
           </select>
-          <input id="new-task-owner" type="text" placeholder="Phụ trách" value="Cô dâu & Chú rể" class="sm:w-40 px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          <select id="new-task-owner" aria-label="Người phụ trách" class="sm:w-48 px-3 py-2 rounded-xl border border-stone-300/90 text-sm bg-[#fdfbf7] text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600">
+            <option value="Anh Quân & Chị Vy">Anh Quân & Chị Vy</option>
+            <option value="Anh Quân">Anh Quân</option>
+            <option value="Chị Vy">Chị Vy</option>
+            <option value="Hai gia đình">Hai gia đình</option>
+            <option value="Nhà trai">Nhà trai</option>
+            <option value="Nhà gái">Nhà gái</option>
+            <option value="Người thân tin cậy">Người thân tin cậy</option>
+            <option value="Dịch vụ / Nhà hàng">Dịch vụ / Nhà hàng</option>
+          </select>
           <button onclick="addTask()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-900 hover:bg-amber-800 text-amber-50 transition whitespace-nowrap">
             + Thêm việc
           </button>
@@ -381,6 +453,68 @@
 
         <div id="checklist-groups" class="space-y-4"></div>
       </section>
+
+      <!-- Wedding Assistant Chat Tab -->
+      <section id="view-chat" class="hidden space-y-5">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100/80 text-amber-900 border border-amber-200">
+              Người Em Đồng Hành • Anh Quân & Chị Vy
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900 mt-2">Trợ Lý Đám Cưới Của Anh Quân & Chị Vy</h2>
+            <p class="text-sm text-stone-600 mt-1">Em luôn sẵn sàng lắng nghe, tự động theo dõi dự toán và checklist để hỗ trợ anh Quân và chị Vy sát thực tế nhất.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <select id="chat-mode" class="px-3 py-2 rounded-xl border border-stone-300/90 bg-[#fdfbf7] text-xs font-semibold text-stone-800 focus:outline-none focus:ring-2 focus:ring-amber-600">
+              <option value="general">Tư vấn sâu & chi tiết</option>
+              <option value="fast">Trả lời nhanh gọn</option>
+            </select>
+            <button onclick="clearChatHistory()" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white hover:bg-stone-100 text-stone-700 border border-stone-300 transition whitespace-nowrap">
+              ↺ Đoạn chat mới
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Prompts -->
+        <div class="flex items-center gap-2 overflow-x-auto custom-scrollbar pb-2">
+          <button onclick="askQuickPrompt('Em xem giúp anh chị bảng dự toán hiện tại, làm sao để tối ưu chi phí về đúng mục tiêu ngân sách?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+            💡 Tối ưu về dưới trần ngân sách
+          </button>
+          <button onclick="askQuickPrompt('Em gợi ý giúp anh chị một số trung tâm tiệc cưới phù hợp 55 bàn tại TP.HCM kèm các lưu ý quan trọng khi đặt cọc nhé.')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+            🏛️ Gợi ý sảnh tiệc 55 bàn
+          </button>
+          <button onclick="askQuickPrompt('Em kiểm tra giúp anh chị xem bảng dự toán và checklist hiện tại có còn thiếu hạng mục quan trọng nào không?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+            📋 Rà soát hạng mục còn thiếu
+          </button>
+          <button onclick="askQuickPrompt('Em tư vấn giúp anh chị cách ước lượng bia, nước ngọt và bàn dự phòng hợp lý cho tiệc 55 bàn tại TP.HCM nhé?')" class="shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium bg-white hover:bg-amber-50 text-stone-800 border border-stone-200 hover:border-amber-300 transition whitespace-nowrap">
+            🍻 Tính thức uống & bàn dự phòng
+          </button>
+        </div>
+
+        <!-- Chat Thread Card -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm flex flex-col overflow-hidden">
+          <div id="chat-messages" class="h-[52vh] min-h-[360px] max-h-[600px] overflow-y-auto custom-scrollbar p-4 sm:p-6 space-y-4 bg-[#fcfaf7]"></div>
+
+          <div id="chat-error" class="hidden mx-4 mb-2 px-4 py-2.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center justify-between gap-2">
+            <span id="chat-error-text"></span>
+            <button onclick="document.getElementById('chat-error').classList.add('hidden')" class="text-rose-600 hover:text-rose-900 font-bold">✕</button>
+          </div>
+
+          <form onsubmit="handleChatSubmit(event)" class="p-3 sm:p-4 bg-white border-t border-stone-200 flex items-end gap-2.5">
+            <textarea
+              id="chat-input"
+              rows="1"
+              placeholder="Anh Quân hoặc chị Vy nhắn cho em điều cần hỏi nhé (Enter để gửi)..."
+              oninput="autoGrow(this)"
+              onkeydown="handleChatKeydown(event)"
+              class="flex-1 px-3.5 py-2.5 rounded-xl border border-stone-300 bg-stone-50/70 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600 resize-none max-h-36 overflow-y-auto"
+            ></textarea>
+            <button id="chat-send-btn" type="submit" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-amber-900 hover:bg-amber-800 disabled:opacity-50 disabled:cursor-not-allowed text-amber-50 shadow-sm transition shrink-0">
+              Gửi
+            </button>
+          </form>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -388,7 +522,7 @@
   <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4">
       <h3 class="text-lg font-bold text-stone-900">Khôi phục dữ liệu mẫu?</h3>
-      <p class="text-sm text-stone-600">Toàn bộ chỉnh sửa hiện tại sẽ được thay bằng kế hoạch mẫu 55 bàn • 500 triệu tại Phú Nhuận.</p>
+      <p class="text-sm text-stone-600">Toàn bộ chỉnh sửa hiện tại sẽ được thay bằng kế hoạch mẫu 55 bàn • 500 triệu.</p>
       <div class="flex items-center justify-end gap-2 pt-2">
         <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">Hủy</button>
         <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white">Khôi phục</button>
@@ -407,7 +541,7 @@
         weddingDate: '2026-12-19',
       },
       items: [
-        { id: 'i1', category: 'Tiệc Cưới & Nhà Hàng', name: 'Tiệc mặn nhà hàng (khu vực Phú Nhuận)', unit: 'bàn', qty: 55, unitPrice: 5400000, actual: 50000000, perTable: true, note: 'Đã gồm phí phục vụ & menu 8 món' },
+        { id: 'i1', category: 'Tiệc Cưới & Nhà Hàng', name: 'Tiệc mặn nhà hàng', unit: 'bàn', qty: 55, unitPrice: 5400000, actual: 50000000, perTable: true, note: 'Đã gồm phí phục vụ & menu 8 món' },
         { id: 'i2', category: 'Tiệc Cưới & Nhà Hàng', name: 'Bia, nước ngọt & nước suối suốt tiệc', unit: 'bàn', qty: 55, unitPrice: 550000, actual: 0, perTable: true, note: 'Ước tính tiêu thụ thực tế' },
         { id: 'i3', category: 'Tiệc Cưới & Nhà Hàng', name: 'Phí bàn dự phòng (2 bàn) & phát sinh phục vụ', unit: 'bàn', qty: 2, unitPrice: 5400000, actual: 0, perTable: false, note: 'Chỉ tính nếu mở bàn' },
         { id: 'i4', category: 'Lễ Gia Tiên & Sính Lễ', name: 'Mâm quả 6 món + rồng phụng', unit: 'bộ', qty: 1, unitPrice: 12000000, actual: 3000000, perTable: false, note: 'Bao gồm trầu cau, trà rượu, bánh phu thê' },
@@ -426,7 +560,7 @@
       ],
       checklist: [
         { id: 'c1', phase: 'Trước 6 tháng', title: 'Chốt ngày cưới, quy mô 55 bàn & thống nhất ngân sách 500tr', owner: 'Hai gia đình', done: true },
-        { id: 'c2', phase: 'Trước 6 tháng', title: 'Khảo sát & đặt cọc sảnh tiệc khu vực Phú Nhuận (White Palace, Capella, Adora...)', owner: 'Cô dâu & Chú rể', done: true },
+        { id: 'c2', phase: 'Trước 6 tháng', title: 'Khảo sát & đặt cọc sảnh tiệc (White Palace, Capella, Adora...)', owner: 'Anh Quân & Chị Vy', done: true },
         { id: 'c3', phase: 'Trước 3 tháng', title: 'Chốt studio chụp ảnh Pre-wedding & gói phóng sự ngày cưới', owner: 'Cô dâu & Chú rể', done: true },
         { id: 'c4', phase: 'Trước 3 tháng', title: 'Chọn nhẫn cưới & đặt lịch thử váy cưới / vest', owner: 'Cô dâu & Chú rể', done: true },
         { id: 'c5', phase: 'Trước 3 tháng', title: 'Lên danh sách khách mời chi tiết theo từng nhóm (550 khách)', owner: 'Hai gia đình', done: false },
@@ -478,6 +612,9 @@
     function loadState() {
       if (window.location.hash && window.location.hash.startsWith('#data=')) {
         const fromHash = decodeStateFromHash(window.location.hash);
+        try {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        } catch {}
         if (fromHash) {
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fromHash)); } catch {}
           return fromHash;
@@ -487,7 +624,27 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed && parsed.settings && Array.isArray(parsed.items)) return parsed;
+          if (parsed && parsed.settings && Array.isArray(parsed.items)) {
+            let migrated = false;
+            parsed.items.forEach((item) => {
+              if (item && typeof item.name === 'string' && /phú nhuận/i.test(item.name)) {
+                item.name = item.name.replace(/\s*\(khu vực Phú Nhuận\)/gi, '').replace(/\s*khu vực Phú Nhuận/gi, '').trim();
+                migrated = true;
+              }
+            });
+            if (Array.isArray(parsed.checklist)) {
+              parsed.checklist.forEach((task) => {
+                if (task && typeof task.title === 'string' && /phú nhuận/i.test(task.title)) {
+                  task.title = task.title.replace(/\s*\(khu vực Phú Nhuận\)/gi, '').replace(/\s*khu vực Phú Nhuận/gi, '').trim();
+                  migrated = true;
+                }
+              });
+            }
+            if (migrated) {
+              try { localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed)); } catch {}
+            }
+            return parsed;
+          }
         }
       } catch {}
       return deepClone(DEFAULT_STATE);
@@ -498,8 +655,9 @@
     function saveState(message = 'Đã lưu thay đổi tự động', immediateToast = true) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        const encoded = encodeStateToHash(state);
-        history.replaceState(null, '', '#data=' + encoded);
+        if (window.location.hash) {
+          history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
       } catch (e) {
         console.warn('Lỗi lưu trạng thái:', e);
       }
@@ -591,7 +749,7 @@
 
     function switchTab(tab) {
       activeTab = tab;
-      ['overview', 'budget', 'checklist'].forEach((t) => {
+      ['overview', 'budget', 'checklist', 'chat'].forEach((t) => {
         const view = document.getElementById('view-' + t);
         const dBtn = document.getElementById('d-tab-' + t);
         const mBtn = document.getElementById('m-tab-' + t);
@@ -601,18 +759,17 @@
 
         if (dBtn) {
           dBtn.className = isActive
-            ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition text-left'
-            : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-200/60 transition text-left';
-        }
-        if (mBtn) {
-          mBtn.className = isActive
-            ? 'py-1.5 rounded-lg text-xs font-semibold transition bg-white text-stone-900 shadow-sm'
-            : 'py-1.5 rounded-lg text-xs font-semibold transition text-stone-600';
+            ? 'w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition active:scale-[0.985] text-left'
+            : 'w-full flex items-center gap-2.5 lg:gap-3 px-3 lg:px-3.5 py-2.5 rounded-xl text-xs sm:text-sm font-medium text-stone-700 hover:bg-white/80 hover:shadow-xs active:scale-[0.985] transition text-left';
         }
       });
       if (tab === 'overview') renderOverview(false);
       if (tab === 'budget') renderBudget();
       if (tab === 'checklist') renderChecklist();
+      if (tab === 'chat') {
+        renderChatMessages();
+        scrollChatToBottom();
+      }
     }
 
     function updateSettings(isLive = false) {
@@ -662,9 +819,13 @@
     }
 
     function updateHeaderMeta() {
+      const { estimated } = getTotals();
       const sub = document.getElementById('sidebar-subtitle');
-      if (sub) sub.textContent = `Quy mô ${state.settings.tables} bàn • Ngân sách ${state.settings.targetBudgetMil}tr`;
-      document.title = `Wedding Planner Pro — Phú Nhuận • ${state.settings.tables} Bàn • ${state.settings.targetBudgetMil}tr`;
+      if (sub) {
+        const estShort = ((estimated || 0) / 1000000).toFixed(1).replace(/\.0$/, '') + 'tr';
+        sub.textContent = `${state.settings.tables} bàn • ${estShort} / ${state.settings.targetBudgetMil}tr`;
+      }
+      document.title = `Kế Hoạch Đám Cưới — Anh Quân & Chị Vy • ${state.settings.tables} Bàn • ${state.settings.targetBudgetMil}tr`;
     }
 
     function renderAll() {
@@ -747,11 +908,13 @@
         })
         .join('');
 
+      updateHeaderMeta();
       renderCharts(byCategory, animateCharts);
     }
 
     function renderCharts(byCategory, animate = true) {
       if (typeof Chart === 'undefined') return;
+      Chart.defaults.font.family = "'Source Sans 3', -apple-system, BlinkMacSystemFont, sans-serif";
       const labels = Object.keys(byCategory);
       const estValues = labels.map((l) => Math.round(byCategory[l].estimated / 1000000 * 10) / 10);
       const actValues = labels.map((l) => Math.round(byCategory[l].actual / 1000000 * 10) / 10);
@@ -789,17 +952,33 @@
 
       const ctxComp = document.getElementById('chart-comparison');
       if (ctxComp) {
-        const shortLabels = labels.map((l) => (l.length > 16 ? l.slice(0, 15) + '…' : l));
+        const formatChartLabelLines = (label) => {
+          const str = String(label || '').trim();
+          if (str.includes(' & ')) {
+            const parts = str.split(' & ');
+            return [parts[0] + ' &', parts.slice(1).join(' & ')];
+          }
+          const words = str.split(/\s+/);
+          if (words.length <= 2) return words;
+          const mid = Math.ceil(words.length / 2);
+          return [words.slice(0, mid).join(' '), words.slice(mid).join(' ')];
+        };
+
+        const multiLineLabels = labels.map(formatChartLabelLines);
         if (comparisonChart) {
-          comparisonChart.data.labels = shortLabels;
+          comparisonChart.data.labels = multiLineLabels;
           comparisonChart.data.datasets[0].data = estValues;
           comparisonChart.data.datasets[1].data = actValues;
+          comparisonChart.options.plugins.tooltip.callbacks.title = (items) => {
+            const idx = items?.[0]?.dataIndex ?? 0;
+            return labels[idx] || '';
+          };
           comparisonChart.update(animate ? undefined : 'none');
         } else {
           comparisonChart = new Chart(ctxComp, {
             type: 'bar',
             data: {
-              labels: shortLabels,
+              labels: multiLineLabels,
               datasets: [
                 { label: 'Dự toán (tr)', data: estValues, backgroundColor: '#78350f', borderRadius: 6 },
                 { label: 'Thực chi (tr)', data: actValues, backgroundColor: '#d97706', borderRadius: 6 },
@@ -810,12 +989,24 @@
               maintainAspectRatio: false,
               scales: {
                 y: { beginAtZero: true, grid: { color: '#f5f5f4' } },
-                x: { grid: { display: false } },
+                x: {
+                  grid: { display: false },
+                  ticks: {
+                    autoSkip: false,
+                    maxRotation: 0,
+                    minRotation: 0,
+                    font: { size: 11 },
+                  },
+                },
               },
               plugins: {
                 legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
                 tooltip: {
                   callbacks: {
+                    title: (items) => {
+                      const idx = items?.[0]?.dataIndex ?? 0;
+                      return labels[idx] || '';
+                    },
                     label: (ctx) => `${ctx.dataset.label}: ${formatDots(Math.round(ctx.parsed.y * 1000000))} ₫`,
                   },
                 },
@@ -847,13 +1038,25 @@
       document.getElementById('budget-foot-actual').textContent = formatVND(footAct);
     }
 
+    function autoGrow(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      if (el.scrollHeight > 0) {
+        el.style.height = el.scrollHeight + 'px';
+      }
+    }
+
+    function autoGrowAll() {
+      document.querySelectorAll('#budget-rows textarea.auto-grow').forEach((el) => autoGrow(el));
+    }
+
     function renderBudget() {
       const categories = ['Tất cả', ...Array.from(new Set(state.items.map((i) => i.category)))];
       const filterBar = document.getElementById('category-filters');
       filterBar.innerHTML = categories
         .map((cat) => {
           const active = cat === selectedCategory;
-          return `<button onclick="setCategoryFilter('${escapeAttr(cat)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+          return `<button onclick="setCategoryFilter('${escapeAttr(cat)}')" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
             active ? 'bg-amber-900 text-amber-50 shadow-xs' : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
           }">${escapeHTML(cat)}</button>`;
         })
@@ -865,31 +1068,31 @@
         .map((item) => {
           const lineEst = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
           return `
-            <tr class="hover:bg-stone-50/70 align-top">
-              <td class="px-4 py-3">
-                <input type="text" value="${escapeAttr(item.name)}" oninput="updateItemLive('${item.id}', 'name', this.value)" class="w-full font-semibold text-stone-900 bg-transparent border-b border-transparent focus:border-amber-600 focus:outline-none text-sm" />
-                <div class="flex items-center gap-2 mt-1">
-                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">${escapeHTML(item.category)}</span>
-                  <input type="text" value="${escapeAttr(item.note || '')}" placeholder="Thêm ghi chú..." oninput="updateItemLive('${item.id}', 'note', this.value)" class="flex-1 text-xs text-stone-500 bg-transparent border-b border-transparent focus:border-stone-300 focus:outline-none" />
+            <tr class="hover:bg-stone-50/70 align-middle">
+              <td class="px-4 py-3 min-w-[290px]">
+                <textarea rows="1" oninput="autoGrow(this); updateItemLive('${item.id}', 'name', this.value)" class="auto-grow w-full font-semibold text-stone-900 bg-transparent border-b border-transparent focus:border-amber-600 focus:outline-none text-sm leading-snug resize-none overflow-hidden block">${escapeHTML(item.name)}</textarea>
+                <div class="mt-1.5 space-y-1">
+                  <span class="inline-block text-[11px] font-medium px-2 py-0.5 rounded-md bg-stone-100 text-stone-600 whitespace-nowrap">${escapeHTML(item.category)}</span>
+                  <textarea rows="1" placeholder="Thêm ghi chú..." oninput="autoGrow(this); updateItemLive('${item.id}', 'note', this.value)" class="auto-grow w-full text-xs text-stone-500 bg-transparent border-b border-transparent focus:border-stone-300 focus:outline-none leading-snug resize-none overflow-hidden block">${escapeHTML(item.note || '')}</textarea>
                 </div>
               </td>
-              <td class="px-3 py-3 text-center pt-4">
+              <td class="px-3 py-3 text-center">
                 <input id="per-table-${item.id}" type="checkbox" ${item.perTable ? 'checked' : ''} onchange="togglePerTable('${item.id}', this.checked)" title="Tự động đồng bộ theo số bàn" class="rounded border-stone-300 text-amber-800 focus:ring-amber-600 cursor-pointer" />
               </td>
               <td class="px-3 py-3 text-right">
-                <input type="number" min="0" value="${item.qty}" oninput="updateItemLive('${item.id}', 'qty', Math.max(0, Number(this.value) || 0))" class="w-20 px-2 py-1 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600" />
+                <input type="number" min="0" value="${item.qty}" oninput="updateItemLive('${item.id}', 'qty', Math.max(0, Number(this.value) || 0))" class="w-16 px-2 py-1.5 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
               </td>
               <td class="px-3 py-3">
-                <input type="text" value="${escapeAttr(item.unit)}" oninput="updateItemLive('${item.id}', 'unit', this.value)" class="w-16 px-2 py-1 rounded-lg border border-stone-200 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-600" />
+                <input type="text" value="${escapeAttr(item.unit)}" oninput="updateItemLive('${item.id}', 'unit', this.value)" class="w-16 px-2 py-1.5 rounded-lg border border-stone-200 text-xs text-stone-700 text-center focus:outline-none focus:ring-1 focus:ring-amber-600" />
               </td>
               <td class="px-3 py-3 text-right">
-                <input type="text" inputmode="numeric" value="${formatDots(item.unitPrice)}" oninput="handleMoneyInput(this, '${item.id}', 'unitPrice')" onblur="finalizeMoneyInput(this)" class="w-32 px-2.5 py-1 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
+                <input type="text" inputmode="numeric" value="${formatDots(item.unitPrice)}" oninput="handleMoneyInput(this, '${item.id}', 'unitPrice')" onblur="finalizeMoneyInput(this)" class="w-28 px-2.5 py-1.5 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
               </td>
-              <td id="est-${item.id}" class="px-3 py-3 text-right font-bold text-stone-900 pt-4 whitespace-nowrap tabular-nums">${formatVND(lineEst)}</td>
+              <td id="est-${item.id}" class="px-3 py-3 text-right font-bold text-stone-900 whitespace-nowrap tabular-nums">${formatVND(lineEst)}</td>
               <td class="px-3 py-3 text-right">
-                <input type="text" inputmode="numeric" value="${formatDots(item.actual)}" oninput="handleMoneyInput(this, '${item.id}', 'actual')" onblur="finalizeMoneyInput(this)" class="w-32 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50/40 text-right font-semibold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
+                <input type="text" inputmode="numeric" value="${formatDots(item.actual)}" oninput="handleMoneyInput(this, '${item.id}', 'actual')" onblur="finalizeMoneyInput(this)" class="w-28 px-2.5 py-1.5 rounded-lg border border-amber-200 bg-amber-50/40 text-right font-semibold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
               </td>
-              <td class="px-3 py-3 text-center pt-3.5">
+              <td class="px-3 py-3 text-center">
                 <button onclick="deleteItem('${item.id}')" class="text-xs text-stone-400 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">✕</button>
               </td>
             </tr>
@@ -898,6 +1101,7 @@
         .join('');
 
       updateBudgetFooterTotals();
+      requestAnimationFrame(autoGrowAll);
     }
 
     function setCategoryFilter(cat) {
@@ -1185,8 +1389,209 @@
       return escapeHTML(str);
     }
 
+    const CHAT_STORAGE_KEY = 'wedding_planner_chat_v1';
+    const DEFAULT_CHAT_WELCOME = {
+      role: 'model',
+      text: 'Dạ em chào anh Quân và chị Vy ạ ♥ Em là trợ lý đám cưới riêng của anh chị. Em đã nắm sẵn toàn bộ thông tin về số bàn tiệc, dự toán từng hạng mục và checklist hiện tại. Anh Quân hay chị Vy cần em tư vấn sảnh tiệc, cân đối lại ngân sách hay rà soát việc cần làm tiếp theo thì cứ nhắn cho em nha!',
+    };
+
+    let chatHistory = loadChatHistory();
+    let isChatLoading = false;
+
+    function loadChatHistory() {
+      try {
+        const raw = localStorage.getItem(CHAT_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            if (
+              parsed[0]?.role === 'model' &&
+              typeof parsed[0]?.text === 'string' &&
+              (parsed[0].text.includes('Trợ lý Cưới Gemini') || /phú nhuận/i.test(parsed[0].text))
+            ) {
+              parsed[0] = deepClone(DEFAULT_CHAT_WELCOME);
+              try { localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(parsed)); } catch {}
+            }
+            return parsed;
+          }
+        }
+      } catch {}
+      return [deepClone(DEFAULT_CHAT_WELCOME)];
+    }
+
+    function saveChatHistory() {
+      try {
+        localStorage.setItem(CHAT_STORAGE_KEY, JSON.stringify(chatHistory.slice(-40)));
+      } catch {}
+    }
+
+    function formatChatText(text) {
+      let safe = escapeHTML(text || '');
+      safe = safe.replace(/\*\*(.+?)\*\*/g, '<strong class="font-semibold text-stone-950">$1</strong>');
+      safe = safe.replace(/`([^`]+)`/g, '<code class="px-1 py-0.5 rounded bg-stone-200/70 text-stone-900 text-xs">$1</code>');
+      safe = safe.replace(/\n/g, '<br>');
+      return safe;
+    }
+
+    function scrollChatToBottom() {
+      const container = document.getElementById('chat-messages');
+      if (container) {
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+
+    function renderChatMessages() {
+      const container = document.getElementById('chat-messages');
+      if (!container) return;
+
+      const bubbles = chatHistory
+        .map((msg) => {
+          const isUser = msg.role === 'user';
+          if (isUser) {
+            return `
+              <div class="flex justify-end">
+                <div class="max-w-[85%] sm:max-w-[75%] px-4 py-3 rounded-2xl rounded-br-sm bg-amber-900 text-amber-50 text-sm leading-relaxed shadow-xs">
+                  ${formatChatText(msg.text)}
+                </div>
+              </div>
+            `;
+          }
+          return `
+            <div class="flex items-start gap-2.5">
+              <div class="w-7 h-7 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">♥</div>
+              <div class="max-w-[88%] sm:max-w-[80%] px-4 py-3 rounded-2xl rounded-tl-sm bg-white border border-stone-200 text-stone-800 text-sm leading-relaxed shadow-xs">
+                ${formatChatText(msg.text)}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      const loadingHtml = isChatLoading
+        ? `
+          <div class="flex items-start gap-2.5">
+            <div class="w-7 h-7 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 flex items-center justify-center text-xs font-bold shrink-0 mt-0.5">♥</div>
+            <div class="px-4 py-3 rounded-2xl rounded-tl-sm bg-white border border-stone-200 text-stone-500 text-sm shadow-xs flex items-center gap-2">
+              <span class="inline-block w-2 h-2 rounded-full bg-amber-700 animate-pulse"></span>
+              <span>Em đang chuẩn bị câu trả lời cho anh chị...</span>
+            </div>
+          </div>
+        `
+        : '';
+
+      container.innerHTML = bubbles + loadingHtml;
+      scrollChatToBottom();
+    }
+
+    function buildWeddingContext() {
+      const { estimated, actual, byCategory } = getTotals();
+      const doneCount = state.checklist.filter((t) => t.done).length;
+      return {
+        tables: state.settings.tables,
+        targetBudgetMil: state.settings.targetBudgetMil,
+        giftPerTableMil: state.settings.giftPerTableMil,
+        weddingDate: state.settings.weddingDate,
+        totalEstimated: estimated,
+        totalActual: actual,
+        checklistDone: doneCount,
+        checklistTotal: state.checklist.length,
+        categories: Object.keys(byCategory).map((name) => ({
+          name,
+          estimated: byCategory[name].estimated,
+          actual: byCategory[name].actual,
+        })),
+      };
+    }
+
+    function handleChatKeydown(event) {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault();
+        handleChatSubmit(event);
+      }
+    }
+
+    function askQuickPrompt(text) {
+      const input = document.getElementById('chat-input');
+      if (input) {
+        input.value = text;
+        autoGrow(input);
+      }
+      sendChatMessage(text);
+    }
+
+    function handleChatSubmit(event) {
+      if (event) event.preventDefault();
+      const input = document.getElementById('chat-input');
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text || isChatLoading) return;
+      input.value = '';
+      input.style.height = 'auto';
+      sendChatMessage(text);
+    }
+
+    async function sendChatMessage(message) {
+      if (isChatLoading) return;
+      const errBox = document.getElementById('chat-error');
+      const errText = document.getElementById('chat-error-text');
+      const sendBtn = document.getElementById('chat-send-btn');
+      if (errBox) errBox.classList.add('hidden');
+
+      const rawHistory = chatHistory.filter((m, idx) => !(idx === 0 && m.role === 'model')).slice(-20);
+      const firstUserIdx = rawHistory.findIndex((m) => m.role === 'user');
+      const historyPayload = firstUserIdx >= 0 ? rawHistory.slice(firstUserIdx) : [];
+      chatHistory.push({ role: 'user', text: message });
+      saveChatHistory();
+
+      isChatLoading = true;
+      if (sendBtn) sendBtn.disabled = true;
+      renderChatMessages();
+
+      try {
+        const mode = document.getElementById('chat-mode')?.value || 'general';
+        const res = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message,
+            history: historyPayload,
+            mode,
+            weddingContext: buildWeddingContext(),
+          }),
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          throw new Error(data.error || `Lỗi máy chủ (${res.status})`);
+        }
+
+        const reply = (data.reply || '').trim() || 'Dạ em chưa nhận được nội dung phản hồi, anh chị thử nhắn lại giúp em nhé.';
+        chatHistory.push({ role: 'model', text: reply });
+        saveChatHistory();
+      } catch (err) {
+        if (errBox && errText) {
+          errText.textContent = err.message || 'Em chưa gửi được tin nhắn, anh chị thử lại giúp em nhé.';
+          errBox.classList.remove('hidden');
+        }
+      } finally {
+        isChatLoading = false;
+        if (sendBtn) sendBtn.disabled = false;
+        renderChatMessages();
+      }
+    }
+
+    function clearChatHistory() {
+      chatHistory = [deepClone(DEFAULT_CHAT_WELCOME)];
+      saveChatHistory();
+      const errBox = document.getElementById('chat-error');
+      if (errBox) errBox.classList.add('hidden');
+      renderChatMessages();
+      showToast('Đã tạo cuộc trò chuyện mới');
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
       renderAll();
+      renderChatMessages();
     });
   </script>
 </body>

@@ -1,0 +1,8 @@
+{
+  "name": "Kế Hoạch Đám Cưới — Anh Quân & Chị Vy",
+  "description": "Ứng dụng lập kế hoạch cưới, dự toán chi phí, định lượng theo số bàn, checklist tiến độ và trợ lý đám cưới của anh Quân và chị Vy.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

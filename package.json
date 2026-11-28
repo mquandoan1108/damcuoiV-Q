@@ -1,7 +1,7 @@
 {
   "name": "damcuoi-v-q",
   "version": "1.0.0",
-  "description": "Wedding Planner Pro — Phú Nhuận • 55 Bàn • 500tr",
+  "description": "Kế Hoạch Đám Cưới — Anh Quân & Chị Vy • 55 Bàn • 500tr",
   "main": "server.js",
   "type": "module",
   "scripts": {
@@ -11,6 +11,7 @@
     "lint": "node --check server.js"
   },
   "dependencies": {
+    "@google/genai": "^3.6.1",
     "express": "^4.21.2"
   }
 }
