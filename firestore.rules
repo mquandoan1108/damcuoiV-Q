@@ -257,7 +257,10 @@ service cloud.firestore {
 
       // Share Invite Tokens
       match /shareTokens/{tokenId} {
-        allow get: if isValidId(planId) && isValidId(tokenId) && isPlanOwner(planId);
+        allow get: if isValidId(planId) && isValidId(tokenId) && isVerifiedUser() && (
+          isPlanOwner(planId) ||
+          (resource != null && resource.data.active == true)
+        );
         allow list: if isVerifiedUser() && (
           isBootstrappedAdmin() ||
           resource.data.planOwnerUid == request.auth.uid

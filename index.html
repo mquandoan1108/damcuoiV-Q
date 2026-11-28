@@ -203,11 +203,11 @@
           </div>
           <div id="cloud-signed-in-actions" class="hidden space-y-2">
             <div id="cloud-user-label" class="text-[11px] font-medium text-stone-700 break-all"></div>
-            <button id="cloud-copy-invite-btn" onclick="copyInviteLink()" class="hidden w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 transition active:scale-[0.985]">
-              🔗 Sao chép link mời cùng sửa
+            <button id="cloud-copy-invite-btn" onclick="copyInviteLink('github')" class="hidden w-full py-2 px-3 rounded-xl text-xs font-semibold bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-200 transition active:scale-[0.985]">
+              🔗 Sao chép link mời (damcuoiV-Q)
             </button>
-            <button id="cloud-copy-github-invite-btn" onclick="copyInviteLink('github')" class="hidden w-full py-1.5 px-3 rounded-xl text-[11px] font-medium bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition active:scale-[0.985]">
-              🔗 Link mời bản GitHub Pages
+            <button id="cloud-copy-github-invite-btn" onclick="copyInviteLink('aistudio')" class="hidden w-full py-1.5 px-3 rounded-xl text-[11px] font-medium bg-stone-50 hover:bg-stone-100 text-stone-700 border border-stone-200 transition active:scale-[0.985]">
+              🔗 Link mời bản AI Studio (ngắn)
             </button>
             <div id="cloud-email-invite-box" class="hidden pt-1.5 border-t border-stone-200/80 space-y-1.5">
               <div class="text-[11px] font-semibold text-stone-700">Thêm Gmail cùng sửa</div>
@@ -1862,33 +1862,39 @@
 
     const GITHUB_PAGES_BASE_URL = 'https://mquandoan1108.github.io/damcuoiV-Q/';
 
-    function getShareableInviteBaseUrl() {
+    function getAiStudioPublicBaseUrl() {
       const host = window.location.hostname || '';
-      if (host.startsWith('ais-dev-')) {
+      if (host.startsWith('ais-dev-') || host.startsWith('ais-pre-')) {
         return `https://${host.replace(/^ais-dev-/, 'ais-pre-')}/`;
       }
-      return `${window.location.origin}${window.location.pathname}`;
+      return 'https://ais-pre-klm5rjw2durugxvlfhkwpk-397126670799.asia-southeast1.run.app/';
     }
 
-    function sanitizeCachedInviteUrl(url) {
-      if (!url) return '';
-      return String(url).replace(/^https:\/\/ais-dev-/i, 'https://ais-pre-');
+    function getShareableInviteBaseUrl() {
+      const host = window.location.hostname || '';
+      if (host.endsWith('github.io')) {
+        return `${window.location.origin}${window.location.pathname}`;
+      }
+      return GITHUB_PAGES_BASE_URL;
+    }
+
+    function buildShortInviteUrl(token, target = 'github') {
+      if (!token) return '';
+      const base = target === 'aistudio' ? getAiStudioPublicBaseUrl() : getShareableInviteBaseUrl();
+      return `${base}?i=${encodeURIComponent(token)}`;
     }
 
     function readInviteFromUrl() {
       try {
         const params = new URLSearchParams(window.location.search);
-        const token = (params.get('invite') || '').trim();
+        const token = (params.get('i') || params.get('invite') || '').trim();
         const owner = (params.get('o') || '').trim();
         if (token && /^[a-zA-Z0-9_\-]+$/.test(token) && token.length >= 8) {
           const inviteData = { token, ownerUid: owner };
           const serialized = JSON.stringify(inviteData);
           sessionStorage.setItem(PENDING_INVITE_KEY, serialized);
           localStorage.setItem(PENDING_INVITE_LOCAL_KEY, serialized);
-          localStorage.setItem(
-            SAVED_INVITE_URL_KEY,
-            `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(token)}${owner ? `&o=${encodeURIComponent(owner)}` : ''}`
-          );
+          localStorage.setItem(SAVED_INVITE_URL_KEY, buildShortInviteUrl(token, 'github'));
           return inviteData;
         }
         const cached = sessionStorage.getItem(PENDING_INVITE_KEY) || localStorage.getItem(PENDING_INVITE_LOCAL_KEY);
@@ -1952,7 +1958,7 @@
       if (copyBtn) copyBtn.classList.toggle('hidden', !showCopyBtn);
       if (ghCopyBtn) {
         const onGithub = (window.location.hostname || '').endsWith('github.io');
-        ghCopyBtn.classList.toggle('hidden', !showCopyBtn || onGithub || !activeTokenId || !planOwnerUid);
+        ghCopyBtn.classList.toggle('hidden', !showCopyBtn || onGithub || !activeTokenId);
       }
       if (emailBox) emailBox.classList.toggle('hidden', !showEmailInviteBox);
       if (mLabel) mLabel.textContent = membersLabel;
@@ -1981,9 +1987,9 @@
       isConnected = false;
     }
 
-    function generateTokenId(prefix = 'wd_') {
+    function generateTokenId(prefix = 'qv', randLen = 6) {
       const chars = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
-      const arr = new Uint8Array(18);
+      const arr = new Uint8Array(randLen);
       crypto.getRandomValues(arr);
       let out = prefix;
       for (let i = 0; i < arr.length; i++) {
@@ -2062,7 +2068,7 @@
           }
         }
         activeTokenId = foundActive;
-        activeInviteUrl = `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(foundActive)}&o=${encodeURIComponent(planOwnerUid)}`;
+        activeInviteUrl = buildShortInviteUrl(foundActive, 'github');
         localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
       } catch (err) {
         handleFirestoreError(err, OperationType.LIST, tokensColPath);
@@ -2143,12 +2149,24 @@
     }
 
     async function joinPlanWithInvite(user, invite) {
-      if (!invite?.token || !invite?.ownerUid) return false;
+      if (!invite?.token) return false;
+      let ownerUid = invite.ownerUid || '';
+      if (!ownerUid) {
+        const tokPath = `plans/${PLAN_ID}/shareTokens/${invite.token}`;
+        try {
+          const tokSnap = await getDoc(doc(db, 'plans', PLAN_ID, 'shareTokens', invite.token));
+          if (!tokSnap.exists() || !tokSnap.data()?.active) return false;
+          ownerUid = tokSnap.data().planOwnerUid || '';
+        } catch (err) {
+          handleFirestoreError(err, OperationType.GET, tokPath);
+        }
+      }
+      if (!ownerUid) return false;
       const memberPath = `plans/${PLAN_ID}/members/${user.uid}`;
       try {
         await setDoc(doc(db, 'plans', PLAN_ID, 'members', user.uid), {
           uid: user.uid,
-          planOwnerUid: invite.ownerUid,
+          planOwnerUid: ownerUid,
           role: 'editor',
           displayName: String(user.displayName || user.email || 'Thành viên').slice(0, 120),
           tokenUsed: invite.token,
@@ -2472,7 +2490,7 @@
           if (needsJoin) {
             let joined = false;
             const pending = readInviteFromUrl();
-            if (pending && pending.token && pending.ownerUid) {
+            if (pending && pending.token) {
               try {
                 joined = await withTimeout(joinPlanWithInvite(user, pending), 12000, 'TIMEOUT');
               } catch (err) {
@@ -2529,7 +2547,11 @@
           if (isOwner) {
             await ensureOwnerToken(user);
           } else {
-            activeInviteUrl = sanitizeCachedInviteUrl(localStorage.getItem(SAVED_INVITE_URL_KEY) || '');
+            const inv = readInviteFromUrl();
+            activeTokenId = inv?.token || '';
+            activeInviteUrl = activeTokenId
+              ? buildShortInviteUrl(activeTokenId, 'github')
+              : (localStorage.getItem(SAVED_INVITE_URL_KEY) || '');
           }
 
           isConnected = true;
@@ -2655,20 +2677,20 @@
           });
         }, delayMs);
       },
-      copyInviteLink: async (target = 'default') => {
+      copyInviteLink: async (target = 'github') => {
         let url = '';
-        if (target === 'github' && activeTokenId && planOwnerUid) {
-          url = `${GITHUB_PAGES_BASE_URL}?invite=${encodeURIComponent(activeTokenId)}&o=${encodeURIComponent(planOwnerUid)}`;
+        if (activeTokenId) {
+          url = buildShortInviteUrl(activeTokenId, target === 'aistudio' ? 'aistudio' : 'github');
         } else {
-          url = sanitizeCachedInviteUrl(activeInviteUrl || localStorage.getItem(SAVED_INVITE_URL_KEY) || '');
+          url = activeInviteUrl || localStorage.getItem(SAVED_INVITE_URL_KEY) || '';
         }
         if (!url) {
           window.__weddingApp?.notifyToast('Chưa có link mời, hãy thử tải lại trang');
           return;
         }
-        const successMsg = target === 'github'
-          ? 'Đã sao chép link mời bản GitHub Pages ♥'
-          : 'Đã sao chép link mời đồng bộ trực tiếp ♥';
+        const successMsg = target === 'aistudio'
+          ? 'Đã sao chép link mời ngắn bản AI Studio ♥'
+          : 'Đã sao chép link mời ngắn (damcuoiV-Q) ♥';
         try {
           await navigator.clipboard.writeText(url);
           window.__weddingApp?.notifyToast(successMsg);
@@ -2702,7 +2724,7 @@
               handleFirestoreError(err, OperationType.UPDATE, oldTokPath);
             }
           }
-          const nextTok = generateTokenId();
+          const nextTok = generateTokenId('qv', 6);
           const newTokPath = `plans/${PLAN_ID}/shareTokens/${nextTok}`;
           try {
             await setDoc(doc(db, 'plans', PLAN_ID, 'shareTokens', nextTok), {
@@ -2718,10 +2740,10 @@
             handleFirestoreError(err, OperationType.CREATE, newTokPath);
           }
           activeTokenId = nextTok;
-          activeInviteUrl = `${getShareableInviteBaseUrl()}?invite=${encodeURIComponent(nextTok)}&o=${encodeURIComponent(planOwnerUid)}`;
+          activeInviteUrl = buildShortInviteUrl(nextTok, 'github');
           localStorage.setItem(SAVED_INVITE_URL_KEY, activeInviteUrl);
           await navigator.clipboard.writeText(activeInviteUrl).catch(() => {});
-          window.__weddingApp?.notifyToast('Đã tạo & sao chép link mời mới');
+          window.__weddingApp?.notifyToast('Đã tạo & sao chép link mời mới ngắn gọn ♥');
         } catch (err) {
           console.error('Rotate token failed:', err);
           window.__weddingApp?.notifyToast('Không thể đổi link mời lúc này');
@@ -2742,7 +2764,7 @@
           window.__weddingApp?.notifyToast('Gmail này đã có trong danh sách rồi');
           return;
         }
-        const inviteId = generateTokenId('em_');
+        const inviteId = generateTokenId('em_', 10);
         const invitePath = `plans/${PLAN_ID}/emailInvites/${inviteId}`;
         try {
           await setDoc(doc(db, 'plans', PLAN_ID, 'emailInvites', inviteId), {
