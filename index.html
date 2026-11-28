@@ -97,4 +97,1098 @@
           ↓ Xuất Excel / CSV
         </button>
         <div class="grid grid-cols-2 gap-2">
-          <button onclick="backupJSON()" class="py-
+          <button onclick="backupJSON()" class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 transition whitespace-nowrap">
+            ↓ Lưu JSON
+          </button>
+          <label class="py-2 px-2.5 rounded-xl text-xs font-semibold bg-white hover:bg-stone-50 text-stone-700 border border-stone-300 transition whitespace-nowrap text-center cursor-pointer">
+            ↑ Khôi phục
+            <input type="file" accept=".json,application/json" onchange="restoreJSON(event)" class="hidden" />
+          </label>
+        </div>
+        <button onclick="openResetModal()" class="w-full py-1.5 px-3 rounded-xl text-[11px] font-medium text-stone-500 hover:text-rose-700 hover:bg-rose-50 transition">
+          ↺ Khôi phục dữ liệu mẫu
+        </button>
+      </div>
+    </aside>
+
+    <main class="flex-1 min-w-0 p-4 sm:p-6 lg:p-8 space-y-6">
+      <!-- Overview Tab -->
+      <section id="view-overview" class="space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-200">
+              TP.HCM • Phú Nhuận & Lân Cận
+            </span>
+            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900 mt-2">Tổng Quan Ngân Sách Cưới</h2>
+            <p class="text-sm text-stone-600 mt-1">Theo dõi dự toán, định lượng theo số bàn, thực chi và tiến độ chuẩn bị.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 lg:hidden">
+            <button onclick="backupJSON()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone-300 text-stone-700">Lưu JSON</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white border border-stone-300 text-stone-700 cursor-pointer">
+              Khôi phục
+              <input type="file" accept=".json,application/json" onchange="restoreJSON(event)" class="hidden" />
+            </label>
+            <button onclick="openResetModal()" class="px-3 py-1.5 rounded-lg text-xs font-medium text-rose-700 bg-rose-50 border border-rose-200">Mẫu gốc</button>
+          </div>
+        </div>
+
+        <!-- Quick Configuration Bar -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 sm:p-5 shadow-sm">
+          <div class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">Thông số quy mô tiệc</div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Số bàn tiệc</label>
+              <div class="flex items-center gap-1.5">
+                <input id="cfg-tables" type="number" min="1" max="200" oninput="updateSettings(true)" onchange="updateSettings(false)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50/70 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                <span class="text-xs text-stone-500 shrink-0">bàn</span>
+              </div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Ngân sách mục tiêu (tr)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="cfg-budget" type="number" min="50" step="10" oninput="updateSettings(true)" onchange="updateSettings(false)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50/70 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                <span class="text-xs text-stone-500 shrink-0">triệu</span>
+              </div>
+              <div id="cfg-budget-vnd" class="text-[11px] text-stone-500 mt-1">500.000.000 ₫</div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Dự kiến mừng / bàn (tr)</label>
+              <div class="flex items-center gap-1.5">
+                <input id="cfg-gift" type="number" min="0" step="0.5" oninput="updateSettings(true)" onchange="updateSettings(false)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50/70 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600" />
+                <span class="text-xs text-stone-500 shrink-0">tr/bàn</span>
+              </div>
+              <div id="cfg-gift-vnd" class="text-[11px] text-stone-500 mt-1">5.500.000 ₫/bàn</div>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Ngày cưới dự kiến</label>
+              <input id="cfg-date" type="date" oninput="updateSettings(true)" onchange="updateSettings(false)" class="w-full px-3 py-2 rounded-xl border border-stone-300 bg-stone-50/70 text-sm font-semibold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            </div>
+          </div>
+        </div>
+
+        <!-- KPI Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-stone-500">Tổng Dự Toán Hiện Tại</div>
+            <div id="kpi-estimated" class="text-2xl font-bold text-stone-900 mt-1.5">0 ₫</div>
+            <div id="kpi-variance" class="text-xs mt-2 font-medium text-stone-600">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-stone-500">Thực Chi / Đã Thanh Toán</div>
+            <div id="kpi-spent" class="text-2xl font-bold text-amber-900 mt-1.5">0 ₫</div>
+            <div id="kpi-spent-pct" class="text-xs mt-2 font-medium text-stone-600">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-stone-500">Còn Phải Chuẩn Bị</div>
+            <div id="kpi-remaining" class="text-2xl font-bold text-stone-900 mt-1.5">0 ₫</div>
+            <div id="kpi-per-table" class="text-xs mt-2 font-medium text-stone-600">—</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="text-xs font-semibold text-stone-500">Cân Đối Sau Tiền Mừng</div>
+            <div id="kpi-net" class="text-2xl font-bold text-emerald-700 mt-1.5">0 ₫</div>
+            <div id="kpi-gift-total" class="text-xs mt-2 font-medium text-stone-600">—</div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-stone-900">Tỷ Trọng Theo Nhóm Hạng Mục</h3>
+                <p class="text-xs text-stone-500">Phân bổ ngân sách dự toán</p>
+              </div>
+            </div>
+            <div class="h-72 flex items-center justify-center">
+              <canvas id="chart-allocation"></canvas>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+            <div class="flex items-center justify-between mb-4">
+              <div>
+                <h3 class="text-base font-bold text-stone-900">Dự Toán vs Thực Chi</h3>
+                <p class="text-xs text-stone-500">Đơn vị: triệu đồng</p>
+              </div>
+            </div>
+            <div class="h-72">
+              <canvas id="chart-comparison"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Summary Table -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+          <div class="px-5 py-4 border-b border-stone-200 flex items-center justify-between">
+            <h3 class="text-base font-bold text-stone-900">Tổng Hợp Theo Nhóm Chi Phí</h3>
+            <button onclick="switchTab('budget')" class="text-xs font-semibold text-amber-900 hover:underline">Chi tiết định lượng →</button>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+              <thead class="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+                <tr>
+                  <th class="px-5 py-3 font-semibold">Nhóm hạng mục</th>
+                  <th class="px-5 py-3 font-semibold text-right">Số mục</th>
+                  <th class="px-5 py-3 font-semibold text-right">Dự toán</th>
+                  <th class="px-5 py-3 font-semibold text-right">Thực chi</th>
+                  <th class="px-5 py-3 font-semibold text-right">Tỷ trọng</th>
+                </tr>
+              </thead>
+              <tbody id="overview-category-rows" class="divide-y divide-stone-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Budget & Quantities Tab -->
+      <section id="view-budget" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900">Dự Toán & Định Lượng Chi Tiết</h2>
+            <p class="text-sm text-stone-600 mt-1">Điều chỉnh số lượng, đơn giá hoặc đánh dấu mục tự động nhân theo số bàn.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="toggleAddItemForm()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold bg-amber-900 hover:bg-amber-800 text-amber-50 shadow-sm transition">
+              + Thêm hạng mục
+            </button>
+          </div>
+        </div>
+
+        <!-- Add Item Form -->
+        <div id="add-item-panel" class="hidden bg-white rounded-2xl border border-amber-300 p-5 shadow-sm space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="text-sm font-bold text-stone-900">Thêm Hạng Mục Mới</h3>
+            <button onclick="toggleAddItemForm()" class="text-xs text-stone-500 hover:text-stone-800">Đóng ✕</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+            <div class="lg:col-span-2">
+              <label class="block text-xs font-medium text-stone-600 mb-1">Tên hạng mục</label>
+              <input id="new-name" type="text" placeholder="Ví dụ: Hoa tươi cổng chào" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Nhóm</label>
+              <select id="new-category" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-600">
+                <option value="Tiệc Cưới & Nhà Hàng">Tiệc Cưới & Nhà Hàng</option>
+                <option value="Lễ Gia Tiên & Sính Lễ">Lễ Gia Tiên & Sính Lễ</option>
+                <option value="Trang Phục & Làm Đẹp">Trang Phục & Làm Đẹp</option>
+                <option value="Hình Ảnh & Thiệp Cưới">Hình Ảnh & Thiệp Cưới</option>
+                <option value="Trang Trí & Âm Thanh">Trang Trí & Âm Thanh</option>
+                <option value="Dự Phòng Phát Sinh">Dự Phòng Phát Sinh</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Đơn vị</label>
+              <input id="new-unit" type="text" value="gói" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Số lượng</label>
+              <input id="new-qty" type="number" min="0" step="1" value="1" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            </div>
+            <div>
+              <label class="block text-xs font-medium text-stone-600 mb-1">Đơn giá (VNĐ)</label>
+              <input id="new-price" type="text" inputmode="numeric" value="5.000.000" oninput="formatPlainMoneyInput(this)" onblur="finalizeMoneyInput(this)" class="w-full px-3 py-2 rounded-xl border border-stone-300 text-sm font-medium text-right focus:outline-none focus:ring-2 focus:ring-amber-600" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <label class="inline-flex items-center gap-2 text-xs font-medium text-stone-700 cursor-pointer">
+              <input id="new-per-table" type="checkbox" class="rounded border-stone-300 text-amber-800 focus:ring-amber-600" />
+              Tự động cập nhật số lượng theo số bàn tiệc
+            </label>
+            <button onclick="addBudgetItem()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-900 text-white hover:bg-stone-800 transition">
+              Lưu hạng mục
+            </button>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
+          <div id="category-filters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+          <input id="budget-search" type="text" oninput="renderBudget()" placeholder="Tìm hạng mục..." class="w-full sm:w-64 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+        </div>
+
+        <!-- Budget Table -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left min-w-[820px]">
+              <thead class="bg-stone-50 text-xs uppercase text-stone-500 border-b border-stone-200">
+                <tr>
+                  <th class="px-4 py-3 font-semibold">Hạng mục & Ghi chú</th>
+                  <th class="px-3 py-3 font-semibold text-center">Theo bàn</th>
+                  <th class="px-3 py-3 font-semibold text-right">SL</th>
+                  <th class="px-3 py-3 font-semibold">ĐVT</th>
+                  <th class="px-3 py-3 font-semibold text-right">Đơn giá (VNĐ)</th>
+                  <th class="px-3 py-3 font-semibold text-right">Dự toán</th>
+                  <th class="px-3 py-3 font-semibold text-right">Thực chi / Cọc</th>
+                  <th class="px-3 py-3 font-semibold text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="budget-rows" class="divide-y divide-stone-100"></tbody>
+              <tfoot class="bg-stone-50 border-t border-stone-200 font-bold text-stone-900">
+                <tr>
+                  <td colspan="5" class="px-4 py-3.5 text-right">Tổng cộng (đang hiển thị):</td>
+                  <td id="budget-foot-estimated" class="px-3 py-3.5 text-right">0 ₫</td>
+                  <td id="budget-foot-actual" class="px-3 py-3.5 text-right text-amber-900">0 ₫</td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- Checklist Tab -->
+      <section id="view-checklist" class="hidden space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
+          <div>
+            <h2 class="text-2xl sm:text-3xl font-bold text-stone-900">Checklist Tiến Độ Chuẩn Bị</h2>
+            <p class="text-sm text-stone-600 mt-1">Theo dõi các đầu việc quan trọng từ lúc đặt sảnh đến ngày đãi tiệc.</p>
+          </div>
+          <div id="checklist-summary-pill" class="px-3.5 py-2 rounded-xl bg-white border border-stone-200 text-xs font-semibold text-stone-800 shadow-sm">
+            0 / 0 hoàn thành
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-5 shadow-sm">
+          <div class="flex items-center justify-between text-xs font-semibold text-stone-600 mb-2">
+            <span>Tiến độ tổng thể</span>
+            <span id="checklist-pct">0%</span>
+          </div>
+          <div class="w-full h-3 bg-stone-100 rounded-full overflow-hidden">
+            <div id="checklist-bar" class="h-full bg-amber-700 transition-all duration-300" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <!-- Add Checklist Item -->
+        <div class="bg-white rounded-2xl border border-stone-200/90 p-4 shadow-sm flex flex-col sm:flex-row gap-3">
+          <input id="new-task-title" type="text" placeholder="Thêm đầu việc mới (ví dụ: Đặt bánh kem 3 tầng)..." class="flex-1 px-3.5 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          <select id="new-task-phase" class="px-3 py-2 rounded-xl border border-stone-300 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-600">
+            <option value="Trước 6 tháng">Trước 6 tháng</option>
+            <option value="Trước 3 tháng">Trước 3 tháng</option>
+            <option value="Trước 1 tháng">Trước 1 tháng</option>
+            <option value="Tuần cưới">Tuần cưới</option>
+          </select>
+          <input id="new-task-owner" type="text" placeholder="Phụ trách" value="Cô dâu & Chú rể" class="sm:w-40 px-3 py-2 rounded-xl border border-stone-300 text-sm focus:outline-none focus:ring-2 focus:ring-amber-600" />
+          <button onclick="addTask()" class="px-4 py-2 rounded-xl text-sm font-semibold bg-amber-900 hover:bg-amber-800 text-amber-50 transition whitespace-nowrap">
+            + Thêm việc
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="setTaskFilter('all')" id="tf-all" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-900 text-white">Tất cả</button>
+          <button onclick="setTaskFilter('pending')" id="tf-pending" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700">Chưa xong</button>
+          <button onclick="setTaskFilter('done')" id="tf-done" class="px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700">Đã xong</button>
+        </div>
+
+        <div id="checklist-groups" class="space-y-4"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reset Confirmation Modal -->
+  <div id="reset-modal" class="hidden fixed inset-0 z-50 bg-stone-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-stone-200 space-y-4">
+      <h3 class="text-lg font-bold text-stone-900">Khôi phục dữ liệu mẫu?</h3>
+      <p class="text-sm text-stone-600">Toàn bộ chỉnh sửa hiện tại sẽ được thay bằng kế hoạch mẫu 55 bàn • 500 triệu tại Phú Nhuận.</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeResetModal()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-stone-700">Hủy</button>
+        <button onclick="confirmReset()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-700 hover:bg-rose-800 text-white">Khôi phục</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'wedding_planner_phunhuan_v1';
+
+    const DEFAULT_STATE = {
+      settings: {
+        tables: 55,
+        targetBudgetMil: 500,
+        giftPerTableMil: 5.5,
+        weddingDate: '2026-12-19',
+      },
+      items: [
+        { id: 'i1', category: 'Tiệc Cưới & Nhà Hàng', name: 'Tiệc mặn nhà hàng (khu vực Phú Nhuận)', unit: 'bàn', qty: 55, unitPrice: 5400000, actual: 50000000, perTable: true, note: 'Đã gồm phí phục vụ & menu 8 món' },
+        { id: 'i2', category: 'Tiệc Cưới & Nhà Hàng', name: 'Bia, nước ngọt & nước suối suốt tiệc', unit: 'bàn', qty: 55, unitPrice: 550000, actual: 0, perTable: true, note: 'Ước tính tiêu thụ thực tế' },
+        { id: 'i3', category: 'Tiệc Cưới & Nhà Hàng', name: 'Phí bàn dự phòng (2 bàn) & phát sinh phục vụ', unit: 'bàn', qty: 2, unitPrice: 5400000, actual: 0, perTable: false, note: 'Chỉ tính nếu mở bàn' },
+        { id: 'i4', category: 'Lễ Gia Tiên & Sính Lễ', name: 'Mâm quả 6 món + rồng phụng', unit: 'bộ', qty: 1, unitPrice: 12000000, actual: 3000000, perTable: false, note: 'Bao gồm trầu cau, trà rượu, bánh phu thê' },
+        { id: 'i5', category: 'Lễ Gia Tiên & Sính Lễ', name: 'Trang trí bàn gia tiên 2 nhà', unit: 'nhà', qty: 2, unitPrice: 8500000, actual: 4000000, perTable: false, note: 'Tone trắng kem & đồng ấm' },
+        { id: 'i6', category: 'Lễ Gia Tiên & Sính Lễ', name: 'Xe hoa rước dâu & xe 16 chỗ họ hàng', unit: 'gói', qty: 1, unitPrice: 7500000, actual: 0, perTable: false, note: 'Nội thành TP.HCM' },
+        { id: 'i7', category: 'Trang Phục & Làm Đẹp', name: 'Thuê váy cưới (2 váy) & vest chú rể', unit: 'gói', qty: 1, unitPrice: 22000000, actual: 10000000, perTable: false, note: '1 váy làm lễ + 1 váy đi bàn' },
+        { id: 'i8', category: 'Trang Phục & Làm Đẹp', name: 'Áo dài lễ gia tiên & áo dài 2 bà sui', unit: 'bộ', qty: 4, unitPrice: 2500000, actual: 0, perTable: false, note: 'Cô dâu, chú rể & 2 mẹ' },
+        { id: 'i9', category: 'Trang Phục & Làm Đẹp', name: 'Makeup cô dâu & người thân (Sáng + Tối)', unit: 'gói', qty: 1, unitPrice: 11000000, actual: 3000000, perTable: false, note: 'Kèm dặm phấn tại sảnh' },
+        { id: 'i10', category: 'Trang Phục & Làm Đẹp', name: 'Cặp nhẫn cưới', unit: 'cặp', qty: 1, unitPrice: 24000000, actual: 24000000, perTable: false, note: 'Đã chọn mẫu vàng 18K' },
+        { id: 'i11', category: 'Hình Ảnh & Thiệp Cưới', name: 'Chụp ảnh Pre-wedding studio + ngoại cảnh', unit: 'gói', qty: 1, unitPrice: 16000000, actual: 8000000, perTable: false, note: 'Gồm album & 2 ảnh cổng' },
+        { id: 'i12', category: 'Hình Ảnh & Thiệp Cưới', name: 'Phóng sự cưới + Quay phim (Lễ & Tiệc)', unit: 'gói', qty: 1, unitPrice: 22000000, actual: 5000000, perTable: false, note: '2 máy ảnh + 1 máy quay' },
+        { id: 'i13', category: 'Hình Ảnh & Thiệp Cưới', name: 'In thiệp cưới (10 thiệp / bàn + dự phòng)', unit: 'thiệp', qty: 550, unitPrice: 11000, actual: 0, perTable: false, note: '55 bàn x 10 khách/bàn' },
+        { id: 'i14', category: 'Trang Trí & Âm Thanh', name: 'Nâng cấp Backdrop, bàn Gallery & hoa tươi', unit: 'gói', qty: 1, unitPrice: 18000000, actual: 0, perTable: false, note: 'Ngoài gói cơ bản của nhà hàng' },
+        { id: 'i15', category: 'Trang Trí & Âm Thanh', name: 'MC song ngữ / Ban nhạc Acoustic / LED', unit: 'gói', qty: 1, unitPrice: 12000000, actual: 0, perTable: false, note: 'Đón khách & phần nghi lễ' },
+        { id: 'i16', category: 'Dự Phòng Phát Sinh', name: 'Quỹ dự phòng phát sinh (~5% ngân sách)', unit: 'gói', qty: 1, unitPrice: 20000000, actual: 0, perTable: false, note: 'Tiền tip, phát sinh giờ, chi phí lẻ' }
+      ],
+      checklist: [
+        { id: 'c1', phase: 'Trước 6 tháng', title: 'Chốt ngày cưới, quy mô 55 bàn & thống nhất ngân sách 500tr', owner: 'Hai gia đình', done: true },
+        { id: 'c2', phase: 'Trước 6 tháng', title: 'Khảo sát & đặt cọc sảnh tiệc khu vực Phú Nhuận (White Palace, Capella, Adora...)', owner: 'Cô dâu & Chú rể', done: true },
+        { id: 'c3', phase: 'Trước 3 tháng', title: 'Chốt studio chụp ảnh Pre-wedding & gói phóng sự ngày cưới', owner: 'Cô dâu & Chú rể', done: true },
+        { id: 'c4', phase: 'Trước 3 tháng', title: 'Chọn nhẫn cưới & đặt lịch thử váy cưới / vest', owner: 'Cô dâu & Chú rể', done: true },
+        { id: 'c5', phase: 'Trước 3 tháng', title: 'Lên danh sách khách mời chi tiết theo từng nhóm (550 khách)', owner: 'Hai gia đình', done: false },
+        { id: 'c6', phase: 'Trước 1 tháng', title: 'Test menu nhà hàng, chốt thực đơn & gói thức uống', owner: 'Cô dâu & Chú rể', done: false },
+        { id: 'c7', phase: 'Trước 1 tháng', title: 'In thiệp cưới & bắt đầu gửi thiệp mời / thiệp online', owner: 'Hai gia đình', done: false },
+        { id: 'c8', phase: 'Trước 1 tháng', title: 'Đặt mâm quả, trang trí gia tiên & xe hoa', owner: 'Chú rể', done: false },
+        { id: 'c9', phase: 'Tuần cưới', title: 'Chốt lại số lượng khách xác nhận & sơ đồ bàn tiệc với nhà hàng', owner: 'Cô dâu & Chú rể', done: false },
+        { id: 'c10', phase: 'Tuần cưới', title: 'Chuẩn bị phong bì lễ, tiền mặt thanh toán & phân công người giữ thùng tiền mừng', owner: 'Người thân tin cậy', done: false }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = 'overview';
+    let selectedCategory = 'Tất cả';
+    let taskFilter = 'all';
+    let allocationChart = null;
+    let comparisonChart = null;
+    let toastTimer = null;
+
+    function deepClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function encodeStateToHash(data) {
+      const json = JSON.stringify(data);
+      const bytes = new TextEncoder().encode(json);
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);
+      return btoa(binary);
+    }
+
+    function decodeStateFromHash(hashStr) {
+      try {
+        const raw = hashStr.replace(/^#data=/, '');
+        const binary = atob(raw);
+        const bytes = new Uint8Array(binary.length);
+        for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+        const json = new TextDecoder().decode(bytes);
+        const parsed = JSON.parse(json);
+        if (parsed && parsed.settings && Array.isArray(parsed.items) && Array.isArray(parsed.checklist)) {
+          return parsed;
+        }
+      } catch (e) {
+        console.warn('Không thể đọc dữ liệu từ URL hash:', e);
+      }
+      return null;
+    }
+
+    function loadState() {
+      if (window.location.hash && window.location.hash.startsWith('#data=')) {
+        const fromHash = decodeStateFromHash(window.location.hash);
+        if (fromHash) {
+          try { localStorage.setItem(STORAGE_KEY, JSON.stringify(fromHash)); } catch {}
+          return fromHash;
+        }
+      }
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed && parsed.settings && Array.isArray(parsed.items)) return parsed;
+        }
+      } catch {}
+      return deepClone(DEFAULT_STATE);
+    }
+
+    let toastNotifyTimer = null;
+
+    function saveState(message = 'Đã lưu thay đổi tự động', immediateToast = true) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const encoded = encodeStateToHash(state);
+        history.replaceState(null, '', '#data=' + encoded);
+      } catch (e) {
+        console.warn('Lỗi lưu trạng thái:', e);
+      }
+      if (immediateToast) {
+        clearTimeout(toastNotifyTimer);
+        showToast(message);
+      } else {
+        clearTimeout(toastNotifyTimer);
+        toastNotifyTimer = setTimeout(() => showToast(message), 600);
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      const text = document.getElementById('toast-text');
+      if (!toast || !text) return;
+      text.textContent = msg;
+      toast.classList.remove('opacity-0');
+      toast.classList.add('opacity-100');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.remove('opacity-100');
+        toast.classList.add('opacity-0');
+      }, 2200);
+    }
+
+    function formatDots(num) {
+      const n = Math.round(Number(num) || 0);
+      return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function parseFormattedNumber(str) {
+      const digits = String(str || '').replace(/[^\d]/g, '');
+      return digits ? Number(digits) : 0;
+    }
+
+    function applyMoneyMask(inputEl) {
+      const raw = inputEl.value;
+      const selStart = inputEl.selectionStart ?? raw.length;
+      let digitsBeforeCursor = 0;
+      for (let i = 0; i < selStart; i++) {
+        if (/\d/.test(raw[i])) digitsBeforeCursor++;
+      }
+
+      const digits = raw.replace(/[^\d]/g, '');
+      const numVal = digits ? Number(digits) : 0;
+      const formatted = digits ? formatDots(numVal) : '';
+
+      if (inputEl.value !== formatted) {
+        inputEl.value = formatted;
+      }
+
+      let newPos = 0;
+      let seenDigits = 0;
+      while (newPos < formatted.length && seenDigits < digitsBeforeCursor) {
+        if (/\d/.test(formatted[newPos])) seenDigits++;
+        newPos++;
+      }
+      try {
+        inputEl.setSelectionRange(newPos, newPos);
+      } catch {}
+
+      return numVal;
+    }
+
+    function formatPlainMoneyInput(inputEl) {
+      applyMoneyMask(inputEl);
+    }
+
+    function finalizeMoneyInput(inputEl) {
+      const digits = String(inputEl.value || '').replace(/[^\d]/g, '');
+      inputEl.value = digits ? formatDots(Number(digits)) : '0';
+    }
+
+    function handleMoneyInput(inputEl, id, field) {
+      const numVal = applyMoneyMask(inputEl);
+      updateItemLive(id, field, numVal);
+    }
+
+    function formatVND(amount) {
+      const rounded = Math.round(amount || 0);
+      const sign = rounded < 0 ? '-' : '';
+      return sign + formatDots(Math.abs(rounded)) + ' ₫';
+    }
+
+    function formatMil(amount) {
+      return ((amount || 0) / 1000000).toFixed(1).replace(/\.0$/, '') + ' tr';
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ['overview', 'budget', 'checklist'].forEach((t) => {
+        const view = document.getElementById('view-' + t);
+        const dBtn = document.getElementById('d-tab-' + t);
+        const mBtn = document.getElementById('m-tab-' + t);
+        const isActive = t === tab;
+
+        if (view) view.classList.toggle('hidden', !isActive);
+
+        if (dBtn) {
+          dBtn.className = isActive
+            ? 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold bg-amber-900 text-amber-50 shadow-sm transition text-left'
+            : 'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-stone-700 hover:bg-stone-200/60 transition text-left';
+        }
+        if (mBtn) {
+          mBtn.className = isActive
+            ? 'py-1.5 rounded-lg text-xs font-semibold transition bg-white text-stone-900 shadow-sm'
+            : 'py-1.5 rounded-lg text-xs font-semibold transition text-stone-600';
+        }
+      });
+      if (tab === 'overview') renderOverview(false);
+      if (tab === 'budget') renderBudget();
+      if (tab === 'checklist') renderChecklist();
+    }
+
+    function updateSettings(isLive = false) {
+      const rawTables = document.getElementById('cfg-tables').value;
+      const rawBudget = document.getElementById('cfg-budget').value;
+      const rawGift = document.getElementById('cfg-gift').value;
+      const weddingDate = document.getElementById('cfg-date').value || '2026-12-19';
+
+      const tables = Math.max(1, Number(rawTables) || (isLive ? state.settings.tables : 55));
+      const targetBudgetMil = Math.max(0, Number(rawBudget) || (isLive && rawBudget === '' ? 0 : state.settings.targetBudgetMil));
+      const giftPerTableMil = Math.max(0, rawGift === '' ? 0 : Number(rawGift) || 0);
+
+      state.settings = { tables, targetBudgetMil, giftPerTableMil, weddingDate };
+      state.items.forEach((item) => {
+        if (item.perTable) item.qty = tables;
+      });
+
+      saveState('Đã cập nhật quy mô & định lượng theo số bàn', !isLive);
+      updateHeaderMeta();
+      renderOverviewStats(false);
+      if (!isLive) {
+        renderOverview(false);
+      }
+      renderBudget();
+    }
+
+    function getTotals() {
+      let estimated = 0;
+      let actual = 0;
+      const byCategory = {};
+
+      state.items.forEach((item) => {
+        const lineEst = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+        const lineAct = Number(item.actual) || 0;
+        estimated += lineEst;
+        actual += lineAct;
+
+        if (!byCategory[item.category]) {
+          byCategory[item.category] = { count: 0, estimated: 0, actual: 0 };
+        }
+        byCategory[item.category].count += 1;
+        byCategory[item.category].estimated += lineEst;
+        byCategory[item.category].actual += lineAct;
+      });
+
+      return { estimated, actual, byCategory };
+    }
+
+    function updateHeaderMeta() {
+      const sub = document.getElementById('sidebar-subtitle');
+      if (sub) sub.textContent = `Quy mô ${state.settings.tables} bàn • Ngân sách ${state.settings.targetBudgetMil}tr`;
+      document.title = `Wedding Planner Pro — Phú Nhuận • ${state.settings.tables} Bàn • ${state.settings.targetBudgetMil}tr`;
+    }
+
+    function renderAll() {
+      updateHeaderMeta();
+      renderOverview(false);
+      renderBudget();
+      renderChecklist();
+    }
+
+    function renderOverview(syncInputs = true) {
+      if (syncInputs) {
+        document.getElementById('cfg-tables').value = state.settings.tables;
+        document.getElementById('cfg-budget').value = state.settings.targetBudgetMil;
+        document.getElementById('cfg-gift').value = state.settings.giftPerTableMil;
+        document.getElementById('cfg-date').value = state.settings.weddingDate;
+      } else {
+        const tablesEl = document.getElementById('cfg-tables');
+        const budgetEl = document.getElementById('cfg-budget');
+        const giftEl = document.getElementById('cfg-gift');
+        const dateEl = document.getElementById('cfg-date');
+        if (document.activeElement !== tablesEl) tablesEl.value = state.settings.tables;
+        if (document.activeElement !== budgetEl) budgetEl.value = state.settings.targetBudgetMil;
+        if (document.activeElement !== giftEl) giftEl.value = state.settings.giftPerTableMil;
+        if (document.activeElement !== dateEl) dateEl.value = state.settings.weddingDate;
+      }
+      renderOverviewStats(true);
+    }
+
+    function renderOverviewStats(animateCharts = true) {
+      const budgetVndEl = document.getElementById('cfg-budget-vnd');
+      const giftVndEl = document.getElementById('cfg-gift-vnd');
+      if (budgetVndEl) budgetVndEl.textContent = formatVND(state.settings.targetBudgetMil * 1000000);
+      if (giftVndEl) giftVndEl.textContent = formatVND(state.settings.giftPerTableMil * 1000000) + '/bàn';
+
+      const { estimated, actual, byCategory } = getTotals();
+      const targetVND = state.settings.targetBudgetMil * 1000000;
+      const diff = targetVND - estimated;
+      const remainingToPay = Math.max(0, estimated - actual);
+      const giftTotal = state.settings.tables * state.settings.giftPerTableMil * 1000000;
+      const netBalance = giftTotal - estimated;
+
+      document.getElementById('kpi-estimated').textContent = formatVND(estimated);
+      const varEl = document.getElementById('kpi-variance');
+      if (diff >= 0) {
+        varEl.textContent = `Dưới trần ${formatVND(diff)} (Mục tiêu ${formatDots(targetVND)} ₫)`;
+        varEl.className = 'text-xs mt-2 font-medium text-emerald-700';
+      } else {
+        varEl.textContent = `Vượt trần ${formatVND(Math.abs(diff))} so với ${formatDots(targetVND)} ₫`;
+        varEl.className = 'text-xs mt-2 font-medium text-rose-700';
+      }
+
+      document.getElementById('kpi-spent').textContent = formatVND(actual);
+      const spentPct = estimated > 0 ? Math.round((actual / estimated) * 100) : 0;
+      document.getElementById('kpi-spent-pct').textContent = `Đã thanh toán ${spentPct}% tổng dự toán`;
+
+      document.getElementById('kpi-remaining').textContent = formatVND(remainingToPay);
+      document.getElementById('kpi-per-table').textContent = `Bình quân ~${formatVND(estimated / Math.max(1, state.settings.tables))}/bàn`;
+
+      const netEl = document.getElementById('kpi-net');
+      netEl.textContent = (netBalance >= 0 ? '+' : '-') + formatVND(Math.abs(netBalance));
+      netEl.className = netBalance >= 0 ? 'text-2xl font-bold text-emerald-700 mt-1.5' : 'text-2xl font-bold text-amber-900 mt-1.5';
+      document.getElementById('kpi-gift-total').textContent = `Dự kiến tiền mừng: ${formatVND(giftTotal)}`;
+
+      // Category Summary Table
+      const tbody = document.getElementById('overview-category-rows');
+      const categories = Object.keys(byCategory);
+      tbody.innerHTML = categories
+        .map((cat) => {
+          const row = byCategory[cat];
+          const pct = estimated > 0 ? ((row.estimated / estimated) * 100).toFixed(1) : '0.0';
+          return `
+            <tr class="hover:bg-stone-50/70">
+              <td class="px-5 py-3 font-medium text-stone-900">${escapeHTML(cat)}</td>
+              <td class="px-5 py-3 text-right text-stone-600">${row.count}</td>
+              <td class="px-5 py-3 text-right font-semibold text-stone-900">${formatVND(row.estimated)}</td>
+              <td class="px-5 py-3 text-right text-amber-900 font-medium">${formatVND(row.actual)}</td>
+              <td class="px-5 py-3 text-right text-stone-600">${pct}%</td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      renderCharts(byCategory, animateCharts);
+    }
+
+    function renderCharts(byCategory, animate = true) {
+      if (typeof Chart === 'undefined') return;
+      const labels = Object.keys(byCategory);
+      const estValues = labels.map((l) => Math.round(byCategory[l].estimated / 1000000 * 10) / 10);
+      const actValues = labels.map((l) => Math.round(byCategory[l].actual / 1000000 * 10) / 10);
+      const palette = ['#78350f', '#b45309', '#d97706', '#0f766e', '#57534e', '#a8a29e', '#9f1239'];
+
+      const ctxAlloc = document.getElementById('chart-allocation');
+      if (ctxAlloc) {
+        if (allocationChart) {
+          allocationChart.data.labels = labels;
+          allocationChart.data.datasets[0].data = estValues;
+          allocationChart.data.datasets[0].backgroundColor = palette.slice(0, labels.length);
+          allocationChart.update(animate ? undefined : 'none');
+        } else {
+          allocationChart = new Chart(ctxAlloc, {
+            type: 'doughnut',
+            data: {
+              labels,
+              datasets: [{ data: estValues, backgroundColor: palette.slice(0, labels.length), borderWidth: 2, borderColor: '#ffffff' }],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.label}: ${formatDots(Math.round(ctx.parsed * 1000000))} ₫ (${ctx.parsed} tr)`,
+                  },
+                },
+              },
+            },
+          });
+        }
+      }
+
+      const ctxComp = document.getElementById('chart-comparison');
+      if (ctxComp) {
+        const shortLabels = labels.map((l) => (l.length > 16 ? l.slice(0, 15) + '…' : l));
+        if (comparisonChart) {
+          comparisonChart.data.labels = shortLabels;
+          comparisonChart.data.datasets[0].data = estValues;
+          comparisonChart.data.datasets[1].data = actValues;
+          comparisonChart.update(animate ? undefined : 'none');
+        } else {
+          comparisonChart = new Chart(ctxComp, {
+            type: 'bar',
+            data: {
+              labels: shortLabels,
+              datasets: [
+                { label: 'Dự toán (tr)', data: estValues, backgroundColor: '#78350f', borderRadius: 6 },
+                { label: 'Thực chi (tr)', data: actValues, backgroundColor: '#d97706', borderRadius: 6 },
+              ],
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              scales: {
+                y: { beginAtZero: true, grid: { color: '#f5f5f4' } },
+                x: { grid: { display: false } },
+              },
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } },
+                tooltip: {
+                  callbacks: {
+                    label: (ctx) => `${ctx.dataset.label}: ${formatDots(Math.round(ctx.parsed.y * 1000000))} ₫`,
+                  },
+                },
+              },
+            },
+          });
+        }
+      }
+    }
+
+    function getFilteredBudgetItems() {
+      const query = (document.getElementById('budget-search').value || '').trim().toLowerCase();
+      return state.items.filter((item) => {
+        const matchCat = selectedCategory === 'Tất cả' || item.category === selectedCategory;
+        const matchQuery = !query || item.name.toLowerCase().includes(query) || (item.note || '').toLowerCase().includes(query);
+        return matchCat && matchQuery;
+      });
+    }
+
+    function updateBudgetFooterTotals() {
+      const filtered = getFilteredBudgetItems();
+      let footEst = 0;
+      let footAct = 0;
+      filtered.forEach((item) => {
+        footEst += (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+        footAct += Number(item.actual) || 0;
+      });
+      document.getElementById('budget-foot-estimated').textContent = formatVND(footEst);
+      document.getElementById('budget-foot-actual').textContent = formatVND(footAct);
+    }
+
+    function renderBudget() {
+      const categories = ['Tất cả', ...Array.from(new Set(state.items.map((i) => i.category)))];
+      const filterBar = document.getElementById('category-filters');
+      filterBar.innerHTML = categories
+        .map((cat) => {
+          const active = cat === selectedCategory;
+          return `<button onclick="setCategoryFilter('${escapeAttr(cat)}')" class="px-3 py-1.5 rounded-xl text-xs font-semibold whitespace-nowrap transition ${
+            active ? 'bg-amber-900 text-amber-50 shadow-xs' : 'bg-white border border-stone-200 text-stone-700 hover:bg-stone-100'
+          }">${escapeHTML(cat)}</button>`;
+        })
+        .join('');
+
+      const filtered = getFilteredBudgetItems();
+      const tbody = document.getElementById('budget-rows');
+      tbody.innerHTML = filtered
+        .map((item) => {
+          const lineEst = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+          return `
+            <tr class="hover:bg-stone-50/70 align-top">
+              <td class="px-4 py-3">
+                <input type="text" value="${escapeAttr(item.name)}" oninput="updateItemLive('${item.id}', 'name', this.value)" class="w-full font-semibold text-stone-900 bg-transparent border-b border-transparent focus:border-amber-600 focus:outline-none text-sm" />
+                <div class="flex items-center gap-2 mt-1">
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded-md bg-stone-100 text-stone-600">${escapeHTML(item.category)}</span>
+                  <input type="text" value="${escapeAttr(item.note || '')}" placeholder="Thêm ghi chú..." oninput="updateItemLive('${item.id}', 'note', this.value)" class="flex-1 text-xs text-stone-500 bg-transparent border-b border-transparent focus:border-stone-300 focus:outline-none" />
+                </div>
+              </td>
+              <td class="px-3 py-3 text-center pt-4">
+                <input id="per-table-${item.id}" type="checkbox" ${item.perTable ? 'checked' : ''} onchange="togglePerTable('${item.id}', this.checked)" title="Tự động đồng bộ theo số bàn" class="rounded border-stone-300 text-amber-800 focus:ring-amber-600 cursor-pointer" />
+              </td>
+              <td class="px-3 py-3 text-right">
+                <input type="number" min="0" value="${item.qty}" oninput="updateItemLive('${item.id}', 'qty', Math.max(0, Number(this.value) || 0))" class="w-20 px-2 py-1 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600" />
+              </td>
+              <td class="px-3 py-3">
+                <input type="text" value="${escapeAttr(item.unit)}" oninput="updateItemLive('${item.id}', 'unit', this.value)" class="w-16 px-2 py-1 rounded-lg border border-stone-200 text-xs text-stone-700 focus:outline-none focus:ring-1 focus:ring-amber-600" />
+              </td>
+              <td class="px-3 py-3 text-right">
+                <input type="text" inputmode="numeric" value="${formatDots(item.unitPrice)}" oninput="handleMoneyInput(this, '${item.id}', 'unitPrice')" onblur="finalizeMoneyInput(this)" class="w-32 px-2.5 py-1 rounded-lg border border-stone-200 text-right font-medium text-stone-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
+              </td>
+              <td id="est-${item.id}" class="px-3 py-3 text-right font-bold text-stone-900 pt-4 whitespace-nowrap tabular-nums">${formatVND(lineEst)}</td>
+              <td class="px-3 py-3 text-right">
+                <input type="text" inputmode="numeric" value="${formatDots(item.actual)}" oninput="handleMoneyInput(this, '${item.id}', 'actual')" onblur="finalizeMoneyInput(this)" class="w-32 px-2.5 py-1 rounded-lg border border-amber-200 bg-amber-50/40 text-right font-semibold text-amber-900 focus:outline-none focus:ring-1 focus:ring-amber-600 tabular-nums" />
+              </td>
+              <td class="px-3 py-3 text-center pt-3.5">
+                <button onclick="deleteItem('${item.id}')" class="text-xs text-stone-400 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">✕</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('');
+
+      updateBudgetFooterTotals();
+    }
+
+    function setCategoryFilter(cat) {
+      selectedCategory = cat;
+      renderBudget();
+    }
+
+    function toggleAddItemForm() {
+      document.getElementById('add-item-panel').classList.toggle('hidden');
+    }
+
+    function addBudgetItem() {
+      const name = document.getElementById('new-name').value.trim();
+      if (!name) {
+        showToast('Vui lòng nhập tên hạng mục');
+        return;
+      }
+      const perTable = document.getElementById('new-per-table').checked;
+      const qty = perTable ? state.settings.tables : Math.max(0, Number(document.getElementById('new-qty').value) || 1);
+      const unitPrice = Math.max(0, parseFormattedNumber(document.getElementById('new-price').value));
+      const item = {
+        id: 'i' + Date.now(),
+        category: document.getElementById('new-category').value,
+        name,
+        unit: document.getElementById('new-unit').value.trim() || 'gói',
+        qty,
+        unitPrice,
+        actual: 0,
+        perTable,
+        note: '',
+      };
+      state.items.push(item);
+      document.getElementById('new-name').value = '';
+      document.getElementById('new-price').value = '5.000.000';
+      document.getElementById('add-item-panel').classList.add('hidden');
+      saveState('Đã thêm hạng mục mới');
+      renderAll();
+    }
+
+    function updateItemLive(id, field, value) {
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+      item[field] = value;
+
+      if (field === 'qty' && item.perTable && Number(value) !== state.settings.tables) {
+        item.perTable = false;
+        const cb = document.getElementById('per-table-' + id);
+        if (cb) cb.checked = false;
+      }
+
+      const lineEstEl = document.getElementById('est-' + id);
+      if (lineEstEl) {
+        const lineEst = (Number(item.qty) || 0) * (Number(item.unitPrice) || 0);
+        lineEstEl.textContent = formatVND(lineEst);
+      }
+
+      updateBudgetFooterTotals();
+      renderOverviewStats(false);
+      saveState('Đã lưu thay đổi tự động', false);
+    }
+
+    function togglePerTable(id, checked) {
+      const item = state.items.find((i) => i.id === id);
+      if (!item) return;
+      item.perTable = checked;
+      if (checked) item.qty = state.settings.tables;
+      saveState();
+      renderAll();
+    }
+
+    function deleteItem(id) {
+      state.items = state.items.filter((i) => i.id !== id);
+      saveState('Đã xóa hạng mục');
+      renderAll();
+    }
+
+    function setTaskFilter(filter) {
+      taskFilter = filter;
+      ['all', 'pending', 'done'].forEach((f) => {
+        const btn = document.getElementById('tf-' + f);
+        if (!btn) return;
+        btn.className = f === filter
+          ? 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-stone-900 text-white'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-stone-300 text-stone-700';
+      });
+      renderChecklist();
+    }
+
+    function renderChecklist() {
+      const total = state.checklist.length;
+      const doneCount = state.checklist.filter((t) => t.done).length;
+      const pct = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+      document.getElementById('checklist-summary-pill').textContent = `${doneCount} / ${total} hoàn thành`;
+      document.getElementById('checklist-pct').textContent = `${pct}%`;
+      document.getElementById('checklist-bar').style.width = `${pct}%`;
+
+      const filtered = state.checklist.filter((t) => {
+        if (taskFilter === 'done') return t.done;
+        if (taskFilter === 'pending') return !t.done;
+        return true;
+      });
+
+      const phases = ['Trước 6 tháng', 'Trước 3 tháng', 'Trước 1 tháng', 'Tuần cưới'];
+      const container = document.getElementById('checklist-groups');
+      const groupedHTML = phases
+        .map((phase) => {
+          const tasks = filtered.filter((t) => t.phase === phase);
+          if (tasks.length === 0) return '';
+          return `
+            <div class="bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
+              <div class="px-5 py-3 bg-stone-50 border-b border-stone-200 flex items-center justify-between">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-stone-700">${escapeHTML(phase)}</h3>
+                <span class="text-xs text-stone-500">${tasks.filter((t) => t.done).length}/${tasks.length}</span>
+              </div>
+              <div class="divide-y divide-stone-100">
+                ${tasks
+                  .map(
+                    (t) => `
+                  <div class="px-5 py-3.5 flex items-start gap-3 hover:bg-stone-50/70">
+                    <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask('${t.id}')" class="mt-1 rounded border-stone-300 text-amber-800 focus:ring-amber-600 cursor-pointer" />
+                    <div class="flex-1 min-w-0">
+                      <div class="text-sm font-medium ${t.done ? 'line-through text-stone-400' : 'text-stone-900'}">${escapeHTML(t.title)}</div>
+                      <div class="text-xs text-stone-500 mt-0.5">Phụ trách: ${escapeHTML(t.owner || 'Cô dâu & Chú rể')}</div>
+                    </div>
+                    <button onclick="deleteTask('${t.id}')" class="text-xs text-stone-400 hover:text-rose-700 px-2 py-1 rounded-lg hover:bg-rose-50 transition">✕</button>
+                  </div>
+                `
+                  )
+                  .join('')}
+              </div>
+            </div>
+          `;
+        })
+        .join('');
+
+      container.innerHTML = groupedHTML || '<div class="bg-white rounded-2xl border border-stone-200 p-8 text-center text-sm text-stone-500">Không có công việc nào trong mục này.</div>';
+    }
+
+    function toggleTask(id) {
+      const task = state.checklist.find((t) => t.id === id);
+      if (!task) return;
+      task.done = !task.done;
+      saveState();
+      renderChecklist();
+    }
+
+    function addTask() {
+      const input = document.getElementById('new-task-title');
+      const title = input.value.trim();
+      if (!title) {
+        showToast('Vui lòng nhập nội dung công việc');
+        return;
+      }
+      state.checklist.push({
+        id: 'c' + Date.now(),
+        phase: document.getElementById('new-task-phase').value,
+        title,
+        owner: document.getElementById('new-task-owner').value.trim() || 'Cô dâu & Chú rể',
+        done: false,
+      });
+      input.value = '';
+      saveState('Đã thêm đầu việc mới');
+      renderChecklist();
+    }
+
+    function deleteTask(id) {
+      state.checklist = state.checklist.filter((t) => t.id !== id);
+      saveState('Đã xóa công việc');
+      renderChecklist();
+    }
+
+    function copyShareLink() {
+      const encoded = encodeStateToHash(state);
+      const url = window.location.origin + window.location.pathname + '#data=' + encoded;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(url).then(
+          () => showToast('Đã sao chép Link mang dữ liệu!'),
+          () => fallbackCopy(url)
+        );
+      } else {
+        fallbackCopy(url);
+      }
+    }
+
+    function fallbackCopy(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Đã sao chép Link mang dữ liệu!');
+      } catch {
+        showToast('Hãy copy địa chỉ trên thanh trình duyệt');
+      }
+      document.body.removeChild(ta);
+    }
+
+    function exportCSV() {
+      const headers = ['Nhóm', 'Hạng mục', 'Theo bàn', 'Số lượng', 'ĐVT', 'Đơn giá', 'Dự toán', 'Thực chi', 'Ghi chú'];
+      const rows = state.items.map((i) => [
+        i.category,
+        i.name,
+        i.perTable ? 'Có' : 'Không',
+        i.qty,
+        i.unit,
+        i.unitPrice,
+        (Number(i.qty) || 0) * (Number(i.unitPrice) || 0),
+        i.actual,
+        i.note || '',
+      ]);
+      const csv = '\uFEFF' + [headers, ...rows].map((r) => r.map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+      downloadBlob(csv, `ke-hoach-cuoi-${state.settings.tables}ban.csv`, 'text/csv;charset=utf-8;');
+      showToast('Đã xuất file CSV');
+    }
+
+    function backupJSON() {
+      const json = JSON.stringify(state, null, 2);
+      downloadBlob(json, `wedding-planner-backup.json`, 'application/json;charset=utf-8;');
+      showToast('Đã tải file sao lưu JSON');
+    }
+
+    function restoreJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.settings && Array.isArray(parsed.items) && Array.isArray(parsed.checklist)) {
+            state = parsed;
+            saveState('Đã khôi phục dữ liệu từ JSON');
+            renderAll();
+          } else {
+            showToast('File JSON không đúng định dạng');
+          }
+        } catch {
+          showToast('Không thể đọc file JSON');
+        }
+      };
+      reader.readAsText(file);
+      event.target.value = '';
+    }
+
+    function downloadBlob(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    function openResetModal() {
+      document.getElementById('reset-modal').classList.remove('hidden');
+    }
+
+    function closeResetModal() {
+      document.getElementById('reset-modal').classList.add('hidden');
+    }
+
+    function confirmReset() {
+      state = deepClone(DEFAULT_STATE);
+      closeResetModal();
+      saveState('Đã khôi phục kế hoạch mẫu');
+      renderAll();
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function escapeAttr(str) {
+      return escapeHTML(str);
+    }
+
+    document.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
+
