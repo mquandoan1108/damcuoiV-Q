@@ -1,7 +1,7 @@
 import express from 'express';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel } from '@google/genai';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -161,12 +161,16 @@ app.post('/api/chat', async (req, res) => {
   }
 
   try {
+    const chatConfig = {
+      systemInstruction: buildSystemInstruction(weddingContext),
+    };
+    if (model === 'gemini-4-hydrogen') {
+      chatConfig.thinkingConfig = { thinkingLevel: ThinkingLevel.LOW };
+    }
     const chat = ai.chats.create({
       model,
       history: formattedHistory,
-      config: {
-        systemInstruction: buildSystemInstruction(weddingContext),
-      },
+      config: chatConfig,
     });
 
     const response = await sendWithRetry(() =>
